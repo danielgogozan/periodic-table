@@ -1,5 +1,4 @@
-import '@fontsource/londrina-solid/latin-400.css';
-import '@fontsource/londrina-solid/latin-900.css';
+import '@fontsource-variable/bricolage-grotesque/standard.css';
 import './styles.css';
 import config from './config/schedule.json';
 import { loadClass } from './data/class-list';
@@ -9,8 +8,8 @@ import { localIso, planWeeks, statusOn, toDay, toIso } from './lib/schedule';
 import { atomOfTheWeek } from './ui/weekly-atom';
 import { classSection } from './ui/class';
 import { details } from './ui/details';
-import { lab } from './ui/lab';
 import { FOCUS, poster } from './ui/poster';
+import { showSamples } from './ui/samples';
 import { shelves } from './ui/shelves';
 
 const params = new URLSearchParams(location.search);
@@ -40,8 +39,10 @@ const localTeams = import.meta.env.DEV
 const board = document.querySelector<HTMLElement>('#app')!;
 board.innerHTML = poster(status);
 document.querySelector('#shelves')!.innerHTML = shelves(status);
+showSamples(document);
 const classroom = document.querySelector<HTMLElement>('#class')!;
-const lectureAtom = status.current[0] ?? status.next[0];
+// During a break, the blackboard already asks about the next element.
+const topics = status.current.length ? status.current : status.next;
 
 function showClass(roster: Pupil[]): void {
   const people = roster.filter((p) => {
@@ -49,7 +50,7 @@ function showClass(roster: Pupil[]): void {
     if (problem) console.warn(`Class list: ${problem}`);
     return !problem;
   });
-  classSection(classroom, people, status.current, lectureAtom, !isDemo);
+  classSection(classroom, people, topics, !isDemo);
 }
 
 if (isDemo) showClass(DEMO_CLASS);
@@ -60,7 +61,6 @@ else {
   classroom.innerHTML = '<p class="waiting" role="status">The class is walking in…</p>';
   void loadClass().then(showClass);
 }
-lab(document.querySelector<HTMLElement>('#lab')!, status, config);
 details();
 
 // On a phone the table is wider than the screen, so open it on this week's text.

@@ -1,5 +1,6 @@
-import { character } from '../art/character';
 import { PAINT } from '../art/palette';
+import { sampleHtml } from '../art/specimen';
+import { THING_ART } from '../art/thing-art';
 import { THINGS } from '../art/things';
 import type { Element } from '../data/elements';
 import { type Group, GROUPS, membersOf } from '../data/groups';
@@ -9,9 +10,8 @@ import type { Status } from '../lib/schedule';
 function spot(e: Element): string {
   const thing = THINGS[e.symbol]!;
   return (
-    `<li><button type="button" class="spot" data-n="${e.number}" aria-label="${e.name}, ${thing.label}. Open details.">` +
-    `<svg viewBox="-76 -116 156 118" aria-hidden="true"><g transform="translate(-34 -55) scale(.6)">${character(e)}</g>` +
-    `<g transform="translate(46 0) scale(.82)">${thing.art}</g></svg><b>${e.name}</b><span>${thing.label}</span></button></li>`
+    `<li><button type="button" class="spot" data-n="${e.number}" data-turn aria-label="${e.name}, ${thing.label}. Open details.">` +
+    `<span class="pair">${sampleHtml(e.number)}<svg viewBox="-40 -80 80 82" aria-hidden="true">${THING_ART[e.symbol]!}</svg></span><b>${e.name}</b><span>${thing.label}</span></button></li>`
   );
 }
 
@@ -26,8 +26,10 @@ function cabinet(group: Group, status: Status): string {
       return `<button type="button" class="chip${now ? ' now' : ''}" data-n="${e.number}" aria-label="${e.name}${now ? ', this week' : ', still to come'}">${e.symbol}</button>`;
     })
     .join('');
+  // The small groups get larger samples, so that their cabinet is as full as the one next to it.
+  const size = members.length > 20 ? ' wide' : members.length > 12 ? ' half' : members.length < 8 ? ' roomy' : '';
   return (
-    `<article class="cabinet${members.length > 20 ? ' wide' : members.length > 12 ? ' half' : ''}" style="--base:${paint.base};--ink:${paint.ink};--light:${paint.light}">` +
+    `<article class="cabinet${size}${missing.length ? '' : ' complete'}" style="--base:${paint.base};--ink:${paint.ink};--light:${paint.light}">` +
     `<header><h3>${group.name}</h3><b aria-label="${done.length} of ${members.length} finished">${done.length}/${members.length}</b><p>${group.line}</p></header>` +
     (done.length ? `<ul class="shelf">${done.map(spot).join('')}</ul>` : '') +
     (missing.length ? `<div class="missing">${done.length ? '<span>Still to come</span>' : ''}${chips}</div>` : '<p class="full">All in!</p>') +

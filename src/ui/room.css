@@ -59,7 +59,7 @@
 
 .paneling {
   inset: -10px -36px auto;
-  height: 440px;
+  height: calc(var(--wall) + 40px);
   transform-origin: center;
   transform: rotateY(var(--turn, 0deg)) rotateX(var(--tilt, 0deg));
   transition: transform 0.4s ease-out;
@@ -101,7 +101,7 @@
   top: 51px;
   left: 50%;
   width: 900px;
-  height: 260px;
+  height: calc(var(--wall) - 140px);
   transform: translateX(-50%);
   padding: 9px;
   border-radius: 22px;
@@ -111,74 +111,104 @@
 
 .slate {
   height: 100%;
-  display: grid;
-  grid-template-columns: 1fr 2fr 1fr;
-  align-items: center;
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 34px 30px;
   background: #19152d;
   border-radius: 15px;
   color: #fff;
-  text-align: center;
   box-shadow: inset 0 5px #09061280;
 }
 
-.lecture h2 {
-  font-size: 80px;
-  font-weight: 900;
-  line-height: 1;
+.slate header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
 }
 
-.lecture svg {
+.slate h2 {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The line under the title is as long as the title. */
+.slate h2 svg {
   display: block;
-  width: 84%;
-  max-width: 330px;
-  margin: 4px auto 12px;
+  width: 0;
+  min-width: 100%;
+  margin-top: 3px;
   color: #ffd83a;
 }
 
-.lecture p {
+.slate header p {
+  color: #bdb3d8;
+  font-size: 25px;
+}
+
+/* The question stays in its place when the answer takes the place of the button. */
+.question {
+  --answer: 74px;
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto minmax(var(--answer), auto);
+  align-content: center;
+  gap: 24px;
+  text-align: center;
   text-wrap: balance;
-  font-size: 27px;
-  line-height: 1.15;
-  color: #ddd6f6;
 }
 
-.lecture-tiles {
-  display: flex;
-  justify-content: center;
-  width: 100%;
+.question.several {
+  --answer: 136px;
 }
 
-.lecture-tiles button,
-.lecture-atom {
-  padding: 0;
-  border: 0;
-  border-radius: 16px;
-  width: 100%;
+.question > p {
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.08;
+}
+
+.question .answer {
+  color: #ffe486;
+  font-size: 30px;
+  line-height: 1.2;
+  outline: none;
+}
+
+.question button {
+  padding: 7px 24px 9px;
+  border: 2px solid #a98be6;
+  border-radius: 99px;
   background: none;
+  color: #ddd0ff;
   font: inherit;
+  font-size: 25px;
   cursor: pointer;
 }
 
-.lecture-tiles svg,
-.lecture-atom svg {
-  display: block;
-  width: 100%;
-  max-height: 227px;
-  overflow: visible;
+.question button:hover {
+  background: #a98be6;
+  color: #15121f;
 }
 
-.lecture-tiles [data-n="2"] text {
-  text-anchor: middle;
+.question .answer + button {
+  margin-top: 10px;
 }
 
-.lecture-tiles button:hover, .lecture-tiles button.linked,
-.lecture-atom:hover, .lecture-atom.linked {
-  filter: drop-shadow(0 0 8px #ffffff70);
+/* All 118 are finished, so there is nothing left to ask. */
+.slate.quiet {
+  justify-content: center;
 }
 
-.lecture-atom {
-  width: 92%;
+.slate.quiet header {
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.slate.quiet h2 {
+  font-size: 80px;
 }
 
 .chalk-tray {
@@ -216,11 +246,33 @@
 }
 
 .small .slate {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr);
+  padding: 20px 26px 26px;
 }
 
-.small .lecture h2 {
-  font-size: 53px;
+/* The clock hangs over this corner. */
+.small .slate:not(.quiet) header {
+  padding-left: 66px;
+}
+
+.small .slate header p {
+  font-size: 27px;
+}
+
+.small .question {
+  --answer: 112px;
+}
+
+.small .question.several {
+  --answer: 180px;
+}
+
+.small .question > p {
+  font-size: 42px;
+}
+
+.small .question .answer,
+.small .question button {
+  font-size: 31px;
 }
 
 .small .chalk-tray::after {
@@ -229,7 +281,7 @@
 
 /* Long shared benches with the same light top edge and dark lip as the shelves. */
 .tiers {
-  top: 400px;
+  top: var(--wall);
   background: repeating-linear-gradient(to top, #100d1b 0 10px, #231d3b 10px 36px, #17132a 36px var(--tier));
   pointer-events: none;
 }
@@ -318,7 +370,7 @@
   padding: 2px 16px 3px;
   max-width: 96%;
   line-height: 1.13;
-  font-weight: 900;
+  font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -367,16 +419,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .seat:is(:hover, :focus-within) .person:not(.classic) svg,
-  .lecture-tiles .figure {
+  .seat:is(:hover, :focus-within) .person:not(.classic) svg {
     transform-origin: center bottom;
     transform-box: fill-box;
     animation: sway 2.8s ease-in-out infinite;
-  }
-  .lecture-tiles .wave {
-    transform-box: fill-box;
-    transform-origin: 0 100%;
-    animation: wave 0.9s ease-in-out infinite alternate;
   }
   .free .person span {
     transition: scale 0.18s;
@@ -545,8 +591,16 @@
   to { opacity: 0; transform: translate(6px, -10px) scale(1.15); }
 }
 
-.slate.no-guest .lecture {
-  grid-column: 1 / -1;
+/* The answer is written from left to right. */
+@media (prefers-reduced-motion: no-preference) {
+  .question .answer {
+    animation: write .9s ease-out;
+  }
+}
+
+@keyframes write {
+  from { clip-path: inset(-10% 100% -10% 0); }
+  to { clip-path: inset(-10% 0 -10% 0); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

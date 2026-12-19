@@ -19,7 +19,7 @@
 #weekly-atom-title {
   margin: 6px 0 8px;
   font-size: clamp(44px, 6.2vw, 86px);
-  font-weight: 900;
+  font-weight: 800;
   line-height: .96;
   overflow-wrap: anywhere;
 }
@@ -37,11 +37,11 @@
 .weekly-atom-trigger {
   display: block;
   width: 100%;
+  font: inherit;
   padding: 0;
   border: 0;
   border-radius: 30%;
   background: none;
-  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -55,7 +55,6 @@
   width: 100%;
   max-height: min(60svh, 550px);
   overflow: visible;
-  font-family: 'Londrina Solid', sans-serif;
 }
 
 .weekly-atom-select {

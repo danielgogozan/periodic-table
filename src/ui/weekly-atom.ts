@@ -2,6 +2,7 @@ import { drawAtom } from '../art/atom';
 import { PAINT } from '../art/palette';
 import { element } from '../data/elements';
 import type { Status } from '../lib/schedule';
+import { coast, turnable, unturned } from './turn';
 import './weekly-atom.css';
 
 const LABEL = {
@@ -35,7 +36,7 @@ export function atomOfTheWeek(root: HTMLElement, status: Status, puzzle: HTMLEle
       <select>${choices.map((n) => `<option value="${n}">${element(n).name}</option>`).join('')}</select>
     </label>` : ''}
     <div class="weekly-atom-model">
-      <button type="button" class="weekly-atom-trigger"><svg aria-hidden="true"></svg></button>
+      <button type="button" class="weekly-atom-trigger" data-turn><svg aria-hidden="true"></svg></button>
     </div>`;
   root.hidden = false;
 
@@ -47,7 +48,8 @@ export function atomOfTheWeek(root: HTMLElement, status: Status, puzzle: HTMLEle
   const model = root.querySelector<HTMLElement>('.weekly-atom-model')!;
   const trigger = root.querySelector<HTMLButtonElement>('.weekly-atom-trigger')!;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let draw: (seconds: number) => void;
+  let draw: ReturnType<typeof drawAtom>;
+  const turn = unturned();
   let time = 0;
   let previous: number | undefined;
   let frame: number | undefined;
@@ -70,7 +72,8 @@ export function atomOfTheWeek(root: HTMLElement, status: Status, puzzle: HTMLEle
     root.style.setProperty('--atom-accent', PAINT[active.family].light);
     draw = drawAtom(svg, active);
     time = 0;
-    draw(time);
+    Object.assign(turn, unturned());
+    draw(time, turn);
   }
 
   /** Everything the flight needs to know about the layout. Read once per layout, because reading it on every frame is slow. */
@@ -151,7 +154,8 @@ export function atomOfTheWeek(root: HTMLElement, status: Status, puzzle: HTMLEle
     if (progress !== goal || progress > 0) fly(Math.abs(goal - next) < 0.002 ? goal : next);
     if (inView && progress < 1) {
       time += passed / 1000;
-      draw(time);
+      coast(turn, passed / 1000);
+      draw(time, turn);
     }
     updateMotion();
   }
@@ -172,13 +176,15 @@ export function atomOfTheWeek(root: HTMLElement, status: Status, puzzle: HTMLEle
   }
 
   show(first);
+  // Without motion, the atom is only drawn when someone turns it.
+  turnable(trigger, svg, turn, () => { if (frame === undefined) draw(time, turn); });
   updateLayout();
   root.querySelector('select')?.addEventListener('change', (event) => {
     show(Number((event.currentTarget as HTMLSelectElement).value));
     updateLayout();
   });
   root.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'touch' || reduce.matches || progress > 0) return;
+    if (event.pointerType === 'touch' || reduce.matches || progress > 0 || turn.held) return;
     const box = root.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width - 0.5;
     const y = (event.clientY - box.top) / box.height - 0.5;

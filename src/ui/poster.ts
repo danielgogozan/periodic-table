@@ -1,5 +1,6 @@
-import { character } from '../art/character';
-import { dim, mix, PAINT } from '../art/palette';
+import { dim, mix, NIGHT, PAINT } from '../art/palette';
+import { sampleHtml } from '../art/specimen';
+import { THING_ART } from '../art/thing-art';
 import { leadOf, THINGS } from '../art/things';
 import { element, ELEMENTS, type Element, wholeMass } from '../data/elements';
 import { jigsawCuts } from '../lib/jigsaw';
@@ -42,14 +43,18 @@ const over = (x: number, y: number, width: number, height: number) => {
 function tile(e: Element, status: Status): string {
   const now = status.current.includes(e.number);
   const bright = now || status.studied.includes(e.number);
-  const { base, ink } = PAINT[e.family];
+  const { base, ink, light } = PAINT[e.family];
+  // Finished tiles are bright with dark letters. The others are dark with light letters, so both are easy to read.
+  const paint = bright
+    ? { face: base, symbol: ink, words: NIGHT }
+    : { face: dim(base, 0.62), symbol: light, words: mix(light, '#ffffff', 0.35) };
   const { x, y } = corner(e.col, e.row);
   const about = `data-n="${e.number}" role="button" tabindex="0" aria-label="${e.number} ${e.name}, ${now ? 'this week' : bright ? 'finished' : 'still to come'}"`;
   const face =
     `<g class="tile-face"${now ? ' filter="url(#glow)"' : ''}>` +
-    `<rect width="66" height="74" fill="${bright ? base : dim(base, 0.5)}" stroke="#0b0910" stroke-width="2"/>` +
-    `<g fill="${bright ? ink : mix(ink, '#08060d', 0.4)}"><text x="4" y="13" font-size="12">${e.number}</text><text x="33" y="43" font-size="35" font-weight="900" text-anchor="middle">${e.symbol}</text></g>` +
-    `<g fill="${bright ? '#15121f' : '#0b0910'}" text-anchor="middle"><text x="33" y="56" font-size="${e.name.length > 11 ? 9.6 : 11.5}">${e.name.toUpperCase()}</text><text x="33" y="69" font-size="11.5">${wholeMass(e)}</text></g></g>`;
+    `<rect width="66" height="74" fill="${paint.face}" stroke="#0b0910" stroke-width="2"/>` +
+    `<g fill="${paint.symbol}"><text x="4" y="13" font-size="12">${e.number}</text><text x="33" y="43" font-size="35" font-weight="800" text-anchor="middle">${e.symbol}</text></g>` +
+    `<g fill="${paint.words}" text-anchor="middle"><text x="33" y="56" font-size="${e.name.length > 11 ? 9.6 : 11.5}">${e.name.toUpperCase()}</text><text x="33" y="69" font-size="11.5">${wholeMass(e)}</text></g></g>`;
   if (!now) return `<g class="tile" ${about} transform="translate(${x} ${y}) scale(${SCALE})">${face}</g>`;
   const extra = (CURRENT - 1) / 2;
   return `<svg class="tile current" ${about} viewBox="0 0 66 74" ${over(x - CELL * extra, y - ROW * extra, CELL * CURRENT, ROW * CURRENT)}>${face}</svg>`;
@@ -75,8 +80,8 @@ function twoLines(words: string): string[] {
   return [words.slice(0, middle), words.slice(middle + 1)];
 }
 
-/** This week, in the gap above the metals. The characters move, so they come apart from the rest. */
-function thisWeek(status: Status): { still: string; characters: string } {
+/** This week, in the gap above the metals. The samples turn, so they come apart from the rest. */
+function thisWeek(status: Status): { still: string; samples: string } {
   const guests = (status.current.length ? status.current : status.next).slice(0, 3);
   const then = status.next.length ? `, then ${names(status.next)}` : ', and it is the very last one';
   const { small, big, under } = {
@@ -93,29 +98,29 @@ function thisWeek(status: Status): { still: string; characters: string } {
   }
   const lines = twoLines(known);
   const solo = guests.length === 1;
-  const spots = guests.map((n, i) => ({ n, x: solo ? 432 : 455 + (i - (guests.length - 1) / 2) * 115, art: things[i]!.art }));
-  const size = solo ? 1.42 : 0.72;
-  const characters = spots.map(({ n, x }) =>
-    `<svg class="weekly-character" data-n="${n}" role="button" tabindex="0" aria-label="About ${element(n).name}" viewBox="-100 -110 200 220" ${over(x - 100 * size, 222 - 110 * size, 200 * size, 220 * size)}>${character(element(n))}</svg>`
+  const spots = guests.map((n, i) => ({ n, x: solo ? 424 : 470 + (i - (guests.length - 1) / 2) * 124 }));
+  const size = solo ? 296 : 132;
+  const samples = spots.map(({ n, x }) =>
+    `<div class="weekly-sample" data-n="${n}" data-turn role="button" tabindex="0" aria-label="About ${element(n).name}" ${over(x - size / 2, solo ? 74 : 92, size, size)}>${sampleHtml(n)}</div>`
   ).join('');
-  const icons = spots.map(({ n, x, art }) =>
-    `<g class="weekly-thing" data-n="${n}" transform="translate(${x + (solo ? 176 : 69)} ${solo ? 337 : 322}) scale(${solo ? 1.5 : 0.82})" aria-hidden="true">${art}</g>`
+  const icons = spots.map(({ n, x }) =>
+    `<g class="weekly-thing" data-n="${n}" transform="translate(${x + (solo ? 190 : 0)} ${solo ? 334 : 326}) scale(${solo ? 1.5 : 1.15})" aria-hidden="true">${THING_ART[element(n).symbol]!}</g>`
   ).join('');
   const phaseLabel = small ? `<text x="${TEXT_X}" y="106" font-size="36" fill="#ffd83a" letter-spacing="3">${small}</text>` : '';
   const still =
     icons +
     `<g text-anchor="middle" fill="#fff">${phaseLabel}` +
-    `<text x="${TEXT_X}" y="202" font-size="${Math.min(108, 1050 / big.length)}" font-weight="900">${big}</text>` +
-    lines.map((words, i) => `<text x="${TEXT_X}" y="${lines.length > 1 ? 242 + i * 32 : 256}" font-size="${Math.min(lines.length > 1 ? 30 : 34, 1260 / Math.max(words.length, 1))}">${words}</text>`).join('') +
+    `<text x="${TEXT_X}" y="202" font-size="${Math.min(108, 970 / big.length)}" font-weight="800">${big}</text>` +
+    lines.map((words, i) => `<text x="${TEXT_X}" y="${lines.length > 1 ? 242 + i * 32 : 256}" font-size="${Math.min(lines.length > 1 ? 30 : 34, 1165 / Math.max(words.length, 1))}">${words}</text>`).join('') +
     `<text x="${TEXT_X}" y="306" font-size="${Math.min(29, 1150 / under.length)}" fill="#b5b0c6">${under}</text></g>`;
-  return { still, characters };
+  return { still, samples };
 }
 
 function progress(status: Status): string {
   const done = status.studied.length;
   const width = 250;
   return (
-    `<g transform="translate(${LEFT} ${LOWER})"><text x="0" y="98" font-size="112" font-weight="900" fill="#fff">${done}<tspan dx="14" font-size="44" font-weight="400" fill="#b5b0c6">of 118</tspan></text>` +
+    `<g transform="translate(${LEFT} ${LOWER})"><text x="0" y="98" font-size="112" font-weight="800" fill="#fff">${done}<tspan dx="14" font-size="44" font-weight="400" fill="#b5b0c6">of 118</tspan></text>` +
     `<rect x="0" y="126" width="${width}" height="26" rx="13" fill="#2d2a3a"/>${done ? `<rect x="0" y="126" width="${Math.max(26, (width * done) / 118)}" height="26" rx="13" fill="#a6d026"/>` : ''}` +
     `<text x="0" y="190" font-size="29" fill="#b5b0c6">elements finished</text></g>`
   );
@@ -133,14 +138,14 @@ export function poster(status: Status): string {
   const cuts = jigsawCuts(WIDTH, HEIGHT, 18, 11);
   const isCurrent = (e: Element) => status.current.includes(e.number);
   const draw = (elements: Element[]) => elements.map((e) => tile(e, status)).join('');
-  const { still, characters } = thisWeek(status);
+  const { still, samples } = thisWeek(status);
   const viewBox = `viewBox="0 0 ${WIDTH} ${HEIGHT}"`;
   return (
     `<div class="poster" role="group" aria-label="Periodic table puzzle">` +
     `<svg class="table" ${viewBox}><clipPath id="round"><rect width="${WIDTH}" height="${HEIGHT}" rx="54"/></clipPath>${GLOW}<g clip-path="url(#round)">` +
     `<rect width="${WIDTH}" height="${HEIGHT}" fill="#0b0910"/>${stars()}${still}${progress(status)}${standIn(6, '57-71', 'lanthanide')}${standIn(7, '89-103', 'actinide')}` +
     draw(ELEMENTS.filter((e) => !isCurrent(e))) +
-    `</g></svg>${characters}${draw(ELEMENTS.filter(isCurrent))}` +
+    `</g></svg>${samples}${draw(ELEMENTS.filter(isCurrent))}` +
     `<svg class="cuts" ${viewBox} fill="none" aria-hidden="true"><g clip-path="url(#round)"><path d="${cuts}" stroke="#fff" stroke-opacity=".22" stroke-width="2" transform="translate(1.6 1.6)"/><path d="${cuts}" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g></svg></div>`
   );
 }

@@ -1,7 +1,7 @@
-import { drawAtom } from '../art/atom';
 import { portrait } from '../art/classics';
 import { joinClass } from '../data/class-list';
 import { element } from '../data/elements';
+import { questionAbout } from '../data/questions';
 import { HAIRS, hasHair, hasSkin, LOOK_GROUPS, NAME_LIMIT, PICKER_LOOKS, type PickerLook, type Pupil, problemWith, SHIRTS, SKINS } from '../data/team';
 import { animateClass, classThought } from './class-life';
 import { room, seat, updateClock } from './room';
@@ -44,39 +44,11 @@ function form(): string {
   );
 }
 
-function lectureModel(atomNumber: number) {
-  const atom = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  atom.setAttribute('aria-hidden', 'true');
-  const draw = drawAtom(atom, element(atomNumber));
-  draw(0);
-  return { atom, draw };
-}
-
-function animateLectureAtom({ atom, draw }: ReturnType<typeof lectureModel>, reducedMotion: MediaQueryList): void {
-  let visible = false;
-  let frame: number | undefined;
-  function spin(now: number): void {
-    draw(now / 1000);
-    frame = requestAnimationFrame(spin);
-  }
-  function updateMotion(): void {
-    const running = visible && !document.hidden && !reducedMotion.matches;
-    if (running && frame === undefined) frame = requestAnimationFrame(spin);
-    if (!running && frame !== undefined) {
-      cancelAnimationFrame(frame);
-      frame = undefined;
-    }
-  }
-  new IntersectionObserver(([entry]) => {
-    visible = entry!.isIntersecting;
-    updateMotion();
-  }).observe(atom);
-  reducedMotion.addEventListener('change', updateMotion);
-  document.addEventListener('visibilitychange', updateMotion);
-}
-
-/** The classroom has a desk for each person and a free one to join. Tapping a classmate shows a thought. */
-export function classSection(root: HTMLElement, people: Pupil[], guests: number[], atomNumber: number | undefined, allowJoin: boolean): void {
+/**
+ * The classroom has a desk for each person and a free one to join. Tapping a classmate shows a thought.
+ * The blackboard asks one question about each of the given elements.
+ */
+export function classSection(root: HTMLElement, people: Pupil[], topics: number[], allowJoin: boolean): void {
   const joinDialog = allowJoin ? `<dialog aria-labelledby="join-title">${form()}</dialog>` : '';
   root.innerHTML = `<div class="room"><div class="scene"></div></div>${joinDialog}`;
 
@@ -97,7 +69,7 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
   function scheduleThought(): void {
     clearTimeout(nextThoughtTimer);
     if (roomVisible && !document.hidden && !thought) {
-      nextThoughtTimer = window.setTimeout(showAutomaticThought, 3000);
+      nextThoughtTimer = window.setTimeout(showAutomaticThought, 5000);
     }
   }
 
@@ -113,7 +85,20 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
     scheduleThought();
   }
 
-  const model = atomNumber === undefined ? undefined : lectureModel(atomNumber);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let topic = 0;
+  let told = false;
+
+  function showQuestion(): void {
+    const at = scene.querySelector('.question');
+    if (!at) return;
+    const { ask, answer } = questionAbout(element(topics[topic]!));
+    const more = topic + 1 < topics.length;
+    at.innerHTML =
+      `<p>${ask}</p>` +
+      (told ? `<div><p class="answer" tabindex="-1">${answer}</p>${more ? '<button type="button">Next question</button>' : ''}</div>` : '<div><button type="button">Show the answer</button></div>');
+  }
+
   let drawn: { small: boolean; width: number; height: number } | null = null;
 
   /** Draws the room once per layout, then only scales it. */
@@ -122,11 +107,11 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
     const available = view.clientWidth;
     const small = available < 700;
     if (drawn?.small !== small) {
-      const { html, width, height } = room(people, guests, 'Lecture hall', atomNumber, small, allowJoin);
+      const { html, width, height } = room(people, 'Lecture hall', topics.length, small, allowJoin);
       drawn = { small, width, height };
       scene.innerHTML = html;
       updateClock(scene);
-      if (model) scene.querySelector('.lecture-atom')!.append(model.atom);
+      showQuestion();
       scene.style.width = `${width}px`;
       scene.style.height = `${height}px`;
       view.classList.toggle('small', small);
@@ -138,7 +123,6 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
   fit();
   new ResizeObserver(fit).observe(view);
 
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   if (hasClass) animateClass(view, reducedMotion);
   let clockTimer: number | undefined;
   function tick(): void {
@@ -149,7 +133,6 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
   }
   document.addEventListener('visibilitychange', tick);
   tick();
-  if (model) animateLectureAtom(model, reducedMotion);
 
   // A subtle shift in perspective on the back wall.
   if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
@@ -224,6 +207,9 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
   }
 
   if (hasClass) {
+    // The Romanian letters are in a file of their own. Load it before a bubble is measured.
+    void document.fonts.load("16px 'Bricolage Grotesque Variable'", 'ăâîșț');
+
     function updateThoughts(): void {
       dismissThought();
       scheduleThought();
@@ -249,6 +235,14 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
   });
 
   scene.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('.question button')) {
+      if (told) topic++;
+      told = !told;
+      showQuestion();
+      // The button is gone, so the keyboard continues from here.
+      scene.querySelector<HTMLElement>('.answer, .question button')!.focus({ preventScroll: true });
+      return;
+    }
     const at = (event.target as Element).closest('.hit, .front')?.closest<HTMLElement>('.seat');
     if (!at) return;
     if (at.classList.contains('free')) {

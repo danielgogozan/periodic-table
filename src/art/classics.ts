@@ -1,16 +1,12 @@
 import { HAIRS, isClassicLook as isLook, type ClassicLook as Look, type Pupil, SHIRTS, SKINS } from '../data/team';
 import { seeded } from '../lib/random';
+import { DARK, disc, fill, line, pair, WARDROBE } from './clothes';
 import { mix } from './palette';
 
-const line = (d: string, color: string, width = 3) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const fill = (d: string, color: string) => `<path d="${d}" fill="${color}"/>`;
-const disc = (x: number, y: number, r: number, color: string) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
 const oval = (x: number, y: number, rx: number, ry: number, color: string) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${color}"/>`;
 const eye = (x: number, y: number, r = 6) => disc(x, y, r, '#fff') + disc(x, y + 0.5, r * 0.5, '#15121f');
 
 const eyes = (art: string) => `<g class="eyes">${art}</g>`;
-
-const DARK = '#192431';
 
 interface Colours {
   skin: string;
@@ -23,8 +19,6 @@ interface Portrait {
   back?: string;
   head: string;
   hands: string;
-  /** Costume layers are drawn over the shoulders, from y 24 to 74. */
-  wear?: string;
 }
 
 /** A human head, centred on (0, 0). */
@@ -47,7 +41,6 @@ const CAP = 'M-22 1Q-27-15-20-23L-24-30Q-15-27-6-32Q12-38 17-26Q27-25 22 1L18-6L
 const glasses = (color = DARK) => line('M-21-5L-17-6Q-10-8-2-5L-3 1Q-4 6-10 6T-17 1L-18-5M21-5L17-6Q10-8 2-5L3 1Q4 6 10 6T17 1L18-5M-2-4Q0-6 2-4', color, 2);
 const beard = (hair: string) => fill('M-21 0L-19 8L-11 13L-7 10L0 9L7 10L11 13L19 8L21 0L19 17L10 26Q0 31-10 26L-19 17Z', hair) + line('M-5 15Q1 17 6 14', '#dfb898', 1.8);
 
-const pair = (art: string) => art + `<g transform="scale(-1 1)">${art}</g>`;
 const muzzle = (fur: string) => oval(0, 10, 13, 10, fur) + oval(0, 6, 5, 3.5, DARK) +
   line('M0 9v4M-6 13q3 4 6 0q3 4 6 0', DARK, 1.6);
 const ivory = '#fff2d6';
@@ -128,38 +121,32 @@ const PORTRAITS: Record<Look, (c: Colours) => Portrait> = {
     back: fill('M-20-12L-38-16L-28-24L-36-36L-20-32L-14-46L-2-35L10-46L16-33L34-37L28-24L38-16L20-12Z', c.hair),
     head: face(c) + fill('M-23-6Q-20-27 0-27Q20-27 23-6Q12-16 0-16Q-12-16-23-6Z', c.hair) + `<rect x="-25" y="-25" width="50" height="5" fill="${DARK}"/><circle cx="-10" cy="-22" r="9" fill="#9fe8ff" stroke="${DARK}" stroke-width="3"/><circle cx="10" cy="-22" r="9" fill="#9fe8ff" stroke="${DARK}" stroke-width="3"/>`,
     hands: c.skin,
-    wear: fill('M-34 74Q-38 34-14 27L0 46L14 27Q38 34 34 74H8L0 46L-8 74Z', '#fbfbff') + `<rect x="14" y="52" width="13" height="3" rx="1.500" fill="#c9c6d1"/>` + line('M18 52v-6M23 52v-8', '#3b74c9', 2.5),
   }),
   astronaut: (c) => ({
     head: disc(0, -2, 35, '#f1f1f7') + oval(0, -1, 27, 25, '#27334a') + `<g transform="scale(.86)">${face(c)}</g>` + line('M14-19q8 5 8 14', '#fff', 4) + `<rect x="-39" y="-10" width="9" height="18" rx="4" fill="#d93a4e"/><rect x="30" y="-10" width="9" height="18" rx="4" fill="#d93a4e"/>`,
     hands: '#f1f1f7',
-    wear: fill('M-34 74Q-38 34-14 29H14Q38 34 34 74Z', '#f1f1f7') + `<rect x="-15" y="46" width="30" height="20" rx="4" fill="#b9b5c4"/>` + disc(-7, 56, 3.5, '#d93a4e') + disc(3, 56, 3.5, '#5b9c34') + line('M-26 38q6-4 12-5', c.shirt, 5),
   }),
   detective: (c) => ({
     head: face(c) + fill('M-21-17Q-18-42-6-37Q0-33 6-37Q18-42 21-17Z', '#6b5339') + fill('M-22-21Q0-14 22-21V-15Q0-8-22-15Z', DARK) + fill('M-37-15Q0-4 37-15Q30-23 20-20Q0-12-20-20Q-30-23-37-15Z', '#7d6244'),
     hands: c.skin,
-    wear: fill('M-34 74Q-38 34-14 27L0 50L14 27Q38 34 34 74Z', '#a88657') + fill('M-18 25L-26 42L-4 50ZM18 25L26 42L4 50Z', '#c2a06f'),
   }),
   rockstar: (c) => ({
     back: fill('M-10-20L-22-46L-8-38L-4-56L4-40L14-54L14-38L26-44L12-20Z', c.hair),
     head: face(c) + fill('M-10-22Q0-28 10-22L6-14H-6Z', c.hair) + fill('M-19-7H-2V0Q-3 7-10 7T-19-7ZM2-7H19Q18 7 10 7T2 0Z', DARK) + line('M-20-7H20', DARK, 3.5) + line('M22 8v5', '#fdc51b', 3),
     hands: c.skin,
-    wear: fill('M-34 74Q-38 34-14 27L-2 74ZM34 74Q38 34 14 27L2 74Z', DARK) + [[-24, 42], [-20, 54], [24, 42], [20, 54]].map(([x, y]) => disc(x!, y!, 2.2, '#d8d4e0')).join(''),
   }),
   wizard: (c) => ({
     head: face(c) + fill('M-22 3Q-26 44 2 58Q26 42 22 3Q10 10 0 8Q-10 10-22 3Z', mix(c.hair, '#ffffff', 0.55)) + line('M-5 16q5 4 10 0', '#8a5a50', 2.5) + fill('M-26-14L6-66L10-48L26-14Q0-6-26-14Z', '#4b3aa0') + fill('M-36-12Q0-26 36-12Q0 2-36-12Z', '#5f4cc0') + fill('M0-42l3 6 6 1-5 4 1 7-5-4-6 3 2-7-5-4 7-1Z', '#fdc51b'),
     hands: c.skin,
-    wear: '',
   }),
   viking: (c) => ({
     back: line('M-24-16Q-42-18-38-40M24-16Q42-18 38-40', '#f4e8cf', 9),
     head: face(c) + beard(c.hair) + fill('M-26-10Q-26-38 0-38Q26-38 26-10Z', '#b9b5c4') + `<rect x="-28" y="-15" width="56" height="8" rx="3" fill="#8d899a"/><rect x="-4" y="-38" width="8" height="30" fill="#8d899a"/>` + [-19, 19].map((x) => disc(x, -11, 2.2, '#fdc51b')).join(''),
     hands: c.skin,
-    wear: fill('M-34 46Q-34 32-14 27H14Q34 32 34 46Q22 40 16 48Q8 40 0 48Q-8 40-16 48Q-22 40-34 46Z', '#8a6748'),
   }),
   alien: () => ({ head: line('M-10-22L-16-40M10-22L16-40', '#5fae1c', 3) + disc(-16, -41, 5, '#ff8ad1') + disc(16, -41, 5, '#ff8ad1') + fill('M0 27Q-32 4-27-13Q-20-30 0-30Q20-30 27-13Q32 4 0 27Z', '#8fd14b') + eyes(`<g fill="${DARK}"><ellipse cx="-11" cy="-5" rx="7" ry="10" transform="rotate(-24 -11 -5)"/><ellipse cx="11" cy="-5" rx="7" ry="10" transform="rotate(24 11 -5)"/></g>` + disc(-9, -9, 2, '#fff') + disc(13, -9, 2, '#fff')) + line('M-4 15h8', '#3f7d1f', 2.5), hands: '#8fd14b' }),
   robot: () => ({ head: line('M0-24V-36', '#8d899a', 3) + disc(0, -38, 5, '#ff5a4f') + `<rect x="-26" y="-25" width="52" height="48" rx="8" fill="#b9b5c4"/><rect x="-20" y="-16" width="40" height="17" rx="7" fill="${DARK}"/><rect x="-31" y="-8" width="6" height="14" rx="3" fill="#8d899a"/><rect x="25" y="-8" width="6" height="14" rx="3" fill="#8d899a"/>` + eyes(disc(-9, -7.5, 4.5, '#49e0ff') + disc(9, -7.5, 4.5, '#49e0ff')) + line('M-11 12H11M-6 8v8M0 8v8M6 8v8', '#5a5668', 2.5), hands: '#b9b5c4' }),
-  ghost: () => ({ back: fill('M-36 78Q-40-36 0-36Q40-36 36 78Z', '#eef0fb'), head: eyes(oval(-9, -6, 5, 7, DARK) + oval(9, -6, 5, 7, DARK)) + oval(0, 11, 5, 7, DARK), hands: '#eef0fb', wear: fill('M-36 78Q-38 34-30 22H30Q38 34 36 78Z', '#eef0fb') }),
+  ghost: () => ({ back: fill('M-36 78Q-40-36 0-36Q40-36 36 78Z', '#eef0fb'), head: eyes(oval(-9, -6, 5, 7, DARK) + oval(9, -6, 5, 7, DARK)) + oval(0, 11, 5, 7, DARK), hands: '#eef0fb' }),
   zombie: () => ({ head: face({ skin: '#9dbb7c', hair: '#3a4a2d', shirt: '' }) + fill('M-24 0Q-28-31 0-31Q28-31 24 0L18-14L12-6L6-16L-2-8L-8-17L-16-8Z', '#3a4a2d') + line('M8-22l9 8M9-13l7-8', '#6d2d3a', 2.5) + eyes(disc(8, -1, 5, '#fff') + disc(8, -1, 2, '#d93a4e')), hands: '#9dbb7c' }),
   skeleton: () => ({ head: fill('M-25-6Q-25-31 0-31Q25-31 25-6Q25 8 15 12V25H-15V12Q-25 8-25-6Z', '#f4f1e6') + eyes(oval(-10, -4, 7, 8, DARK) + oval(10, -4, 7, 8, DARK)) + fill('M0 4l4 8h-8Z', DARK) + line('M-8 17v7M0 17v7M8 17v7', DARK, 2.2), hands: '#f4f1e6' }),
   octopus: () => ({ head: oval(0, -5, 29, 30, '#b556d9') + eyes(eye(-10, -4, 7.5) + eye(10, -4, 7.5)) + line('M-5 12q5 4 10 0', '#4e1466', 3) + disc(-15, -23, 4, '#cf85ea') + disc(-5, -28, 2.6, '#cf85ea'), hands: '#b556d9' }),
@@ -189,43 +176,23 @@ export function dress(p: Pupil): Colours & { look: Look } {
   return { look: isLook(p.look) ? p.look : 'short hair', skin: choose(p.skin, SKINS), hair: choose(p.hair, HAIRS), shirt: choose(p.shirt, SHIRTS) };
 }
 
-/** Wider shoulders and distinct necklines stay legible from the back row. */
-function jacket(shirt: string, look: Look): string {
-  const seam = mix(shirt, DARK, 0.45);
-  const light = mix(shirt, '#e3ecec', 0.22);
-  const body =
-    fill('M-42 78L-38 44Q-37 34-26 31L-11 24H11L26 31Q37 34 38 44L42 78Z', shirt) +
-    fill('M-39 49Q-37 35-26 31L-11 24L-16 31L-31 37Z', light) +
-    fill('M-25 43L-23 68L-35 77ZM27 40L23 72L35 77Z', seam);
-  if (['long hair', 'beard', 'grey bob', 'curls', 'cat', 'alien'].includes(look)) {
-    return body + line('M-13 26Q0 50 13 26', seam, 5) +
-      line('M-12 26Q0 47 12 26', light, 2) +
-      (look === 'curls' || look === 'cat' ? line('M-24 47H24M-24 55H24M-24 63H24', light, 3) : '');
-  }
-  return (
-    body +
-    fill('M-12 25H12L0 48Z', '#eae6d9') +
-    fill('M-10 21L-20 29L-15 44L-5 36ZM10 21L20 29L15 44L5 36Z', light) +
-    line('M-11 25L0 48V74M11 25L0 48M10 49H22', seam, 1.8) +
-    disc(0, 52, 1.4, '#dfded1') + disc(0, 64, 1.4, '#dfded1')
-  );
-}
-
 function outfit(p: Pupil) {
   const { look, shirt, skin, hair } = dress(p);
-  const fabric = mix(shirt, '#263846', 0.25);
-  return { look, fabric, ...PORTRAITS[look]({ shirt: fabric, skin, hair }) };
+  // A little less bright than the name tag, like real fabric.
+  const fabric = mix(shirt, DARK, 0.1);
+  const portrait = PORTRAITS[look]({ shirt: fabric, skin, hair });
+  return { ...portrait, clothes: WARDROBE[look]({ shirt: fabric, skin: mix(portrait.hands, '#412936', 0.12), name: p.name }) };
 }
 
 function bust(p: Pupil): string {
-  const { look, fabric, back = '', head, hands, wear = '' } = outfit(p);
+  const { back = '', head, hands, clothes } = outfit(p);
   const neck = mix(hands, '#412936', 0.18);
   const atHead = (part: string) => part && `<g transform="translate(0 -5) scale(.9)"><g class="head">${part}</g></g>`;
   return (
-    atHead(back) + (look === 'ghost' ? '' : jacket(fabric, look) +
-      fill('M-9 10H9V25L5 32L0 34L-5 32L-9 25Z', neck) +
-      fill('M-9 10H9V20L-9 26Z', mix(neck, DARK, 0.24))) +
-    (wear ? `<g transform="scale(1.15 1.05)">${wear}</g>` : '') + atHead(head)
+    atHead(back) + clothes.body +
+    // Only a sheet has no neck.
+    (clothes.body && fill('M-9 10H9V25L5 32L0 34L-5 32L-9 25Z', neck) + fill('M-9 10H9V20L-9 26Z', mix(neck, DARK, 0.24))) +
+    clothes.front + atHead(head)
   );
 }
 
@@ -254,19 +221,21 @@ const THINGS = [
 
 /** The sleeve edges sit in front of the desk. A narrow watch band marks the wrist. */
 export function deskTop(p: Pupil, desk: number): string {
-  const { look, fabric, hands } = outfit(p);
-  const sleeve = look === 'scientist' || look === 'astronaut' || look === 'ghost' ? '#e8e9e9' : look === 'rockstar' ? DARK : look === 'detective' ? '#a88657' : fabric;
-  const shade = mix(sleeve, DARK, 0.32);
+  const { hands, clothes: { sleeve, cuff, seams = '', bare } } = outfit(p);
+  const forearm = bare ? hands : sleeve;
+  const shade = mix(forearm, DARK, 0.32);
   const thing = THINGS[desk % THINGS.length]!;
-  const arm = fill('M-32 38Q-39 37-41 48L-46 64Q-47 74-38 75H-19V62L-29 61L-26 46Z', sleeve) +
+  const arm = fill('M-32 38Q-39 37-41 48L-46 64Q-47 74-38 75H-19V62L-29 61L-26 46Z', forearm) +
     fill('M-46 64Q-47 74-38 75H-19V71H-36Q-43 71-46 64ZM-38 61L-29 61L-26 46L-32 57Z', shade) +
+    (bare ? fill('M-32 38Q-39 37-41 48L-45 60L-28 57L-26 46Z', sleeve) : '') + seams +
+    (cuff ? line('M-31 64V73', cuff, 5) : '') +
     fill('M-22 64L-13 62Q-7 62-4 68Q-2 74-8 74H-22Z', hands);
   const watch = line('M-23 62V74', DARK, 6) + disc(-23, 67, 5.5, '#a9b5b8') + '<circle class="watch-face" cx="-23" cy="67" r="4" fill="#23333e"/>';
   // The coffee drinker holds the cup. The sleeve follows the hand from elbow to wrist.
   const right = thing === THINGS[0]
-    ? line('M32 46L36 60', sleeve, 16) +
-      `<path class="forearm" d="M36 60L49 62" fill="none" stroke="${sleeve}" stroke-width="14" stroke-linecap="round"/>
-       <g class="coffee">${thing}${oval(50, 62, 7, 6, hands)}</g>`
+    ? `<path class="forearm" d="M36 60L49 62" fill="none" stroke="${forearm}" stroke-width="14" stroke-linecap="round"/>` +
+      line('M32 46L36 60', sleeve, 16) +
+      `<g class="coffee">${thing}${oval(50, 62, 7, 6, hands)}</g>`
     : `<g transform="scale(-1 1)">${arm}</g>${thing}`;
   return `<svg viewBox="-86 28 172 50" aria-hidden="true"><g class="watch-arm">${arm}${watch}</g>${right}</svg>`;
 }

@@ -68,6 +68,14 @@ describe('the classroom', () => {
     expect(html).not.toMatch(/undefined|NaN/);
     expect(html).toContain('&lt;Zoë &amp; co&gt;');
   });
+  it('sews the first letter of the name onto a college jacket', () => {
+    expect(seat({ name: 'ștefan', look: 'dog' }, 0)).toContain('>Ș</text>');
+    expect(seat({ name: '<42>', look: 'dog' }, 0)).toContain('></text>');
+  });
+  it('only asks a question while there is something left to learn', () => {
+    expect(room([], 'The class', 1, false).html).toContain('class="question"');
+    expect(room([], 'The class', 0, false).html).not.toContain('class="question"');
+  });
   it('fills the front rows first', () => {
     expect(rowsFor(1, 6)).toEqual([1]);
     expect(rowsFor(7, 6)).toEqual([4, 3]);
@@ -76,7 +84,7 @@ describe('the classroom', () => {
   it.each([0, 1, 5, 6, 12, 30])('seats %i people, each once, plus the free desk', (size) => {
     const people = Array.from({ length: size }, (_, i) => ({ name: `Person ${i}`, look: LOOKS[i % LOOKS.length]! }));
     for (const small of [true, false]) {
-      const { html } = room(people, [1], 'The class', 1, small);
+      const { html } = room(people, 'The class', 1, small);
       expect(html).not.toMatch(/undefined|NaN/);
       expect(count(html, 'class="seat')).toBe(size + 1);
       expect(count(html, 'class="seat free"')).toBe(1);

@@ -1,7 +1,5 @@
-import { character } from '../art/character';
 import { deskTop, sitter } from '../art/classics';
 import { colorOf, portrait } from '../art/people';
-import { element } from '../data/elements';
 import { isClassicLook, type Pupil } from '../data/team';
 import { jigsawCuts } from '../lib/jigsaw';
 
@@ -32,19 +30,14 @@ export function rowsFor(seats: number, perRow: number): number[] {
   return Array.from({ length: rows }, (_, i) => Math.floor(seats / rows) + (i < seats % rows ? 1 : 0));
 }
 
-/** This week's element is the guest lecturer. */
-function blackboard(title: string, count: number, guests: number[], atomNumber: number | undefined): string {
-  const tiles = guests.slice(0, 3).map((n) => {
-    const e = element(n);
-    return `<button type="button" data-n="${n}" aria-label="Details about ${e.name}"><svg aria-hidden="true" viewBox="-116 -158 232 276">${character(e)}</svg></button>`;
-  }).join('');
+/** The question of the week is filled in later, because people can change what it shows. */
+function blackboard(title: string, count: number, questions: number): string {
   return (
-    `<div class="board"><div class="slate${atomNumber === undefined ? ' no-guest' : ''}">` +
-    `<div class="lecture-tiles">${tiles}</div>` +
-    `<div class="lecture"><h2 id="class-title">${escape(title)}</h2>` +
-    '<svg viewBox="0 0 320 12" aria-hidden="true"><path d="M1 9Q124 -1 318 5M24 10Q186 1 270 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>' +
-    `<p>${count} ${count === 1 ? 'person' : 'people'} studying</p></div>` +
-    (atomNumber === undefined ? '' : `<button type="button" class="lecture-atom" data-n="${atomNumber}" aria-label="About the ${element(atomNumber).name} atom"></button>`) +
+    `<div class="board"><div class="slate${questions ? '' : ' quiet'}">` +
+    `<header><h2 id="class-title">${escape(title)}` +
+    '<svg viewBox="0 0 320 12" aria-hidden="true"><path d="M1 9Q124 -1 318 5M24 10Q186 1 270 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></h2>' +
+    `<p>${count} ${count === 1 ? 'person' : 'people'} studying</p></header>` +
+    (questions ? `<div class="question${questions > 1 ? ' several' : ''}"></div>` : '') +
     '</div>' +
     '<div class="chalk-tray" aria-hidden="true"></div></div>'
   );
@@ -85,11 +78,13 @@ export interface Room {
 }
 
 /** One continuous writing surface per tier. Keep the free place in the front row. */
-export function room(people: Pupil[], guests: number[], title: string, atomNumber: number | undefined, small: boolean, allowJoin = true): Room {
+export function room(people: Pupil[], title: string, questions: number, small: boolean, allowJoin = true): Room {
   const width = small ? 640 : 1360;
   const rows = rowsFor(people.length + Number(allowJoin), small ? 3 : 6);
   const tierHeight = 245;
-  const height = 600 + (rows.length - 1) * tierHeight;
+  // A question needs more lines on a phone, and several questions need a button to go on.
+  const wall = (small ? 575 : 495) + (questions > 1 ? 70 : 0);
+  const height = wall + 200 + (rows.length - 1) * tierHeight;
   let next = 0;
   const benches = rows.map((count, row) => {
     const seats = Array.from({ length: count }, (_, i) => {
@@ -102,10 +97,10 @@ export function room(people: Pupil[], guests: number[], title: string, atomNumbe
     return `<ul class="bench" style="bottom:${26 + row * tierHeight}px;width:${benchWidth}px">${seats.join('')}</ul>`;
   });
   const html =
-    '<div class="space"><div class="paneling">' +
+    `<div class="space" style="--wall:${wall}px"><div class="paneling">` +
     `<svg class="seams" aria-hidden="true" viewBox="0 0 ${width} 390"><path d="${jigsawCuts(width, 390, small ? 5 : 11, 3)}" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2"/></svg>` +
     clock() + (small ? '' : '<div class="speaker" aria-hidden="true"></div>') +
-    blackboard(title, people.length, guests, atomNumber) +
+    blackboard(title, people.length, questions) +
     `</div><div class="tiers" style="--tier:${tierHeight}px">${benches.join('')}</div></div>`;
   return { html, width, height };
 }

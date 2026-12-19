@@ -1,6 +1,9 @@
 import { drawAtom } from '../art/atom';
+import { PAINT } from '../art/palette';
 import { element } from '../data/elements';
 import { elementCard } from './card';
+import { showSamples } from './samples';
+import { coast, turnable, unturned } from './turn';
 
 /** Opens the card for anything on the page that carries data-n. */
 export function details(): void {
@@ -12,20 +15,19 @@ export function details(): void {
   document.querySelector('main')!.append(card);
   let opener: HTMLElement | SVGElement | null = null;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let draw: ((seconds: number) => void) | undefined;
+  let draw: ((passed: number) => void) | undefined;
   let frame: number | undefined;
-  let started: number | undefined;
+  let previous: number | undefined;
 
   function spin(now: number): void {
-    started ??= now;
-    draw?.((now - started) / 1000);
+    draw?.(Math.min(0.1, (now - (previous ?? now)) / 1000));
+    previous = now;
     frame = requestAnimationFrame(spin);
   }
 
   function updateMotion(): void {
     if (frame !== undefined) cancelAnimationFrame(frame);
-    frame = undefined;
-    started = undefined;
+    frame = previous = undefined;
     if (draw && !card.hidden && !reduce.matches && !document.hidden) frame = requestAnimationFrame(spin);
   }
 
@@ -42,10 +44,21 @@ export function details(): void {
     const n = Number(at.dataset.n);
     const overAtom = at.classList.contains('weekly-atom-trigger');
     card.classList.toggle('over-atom', overAtom);
+    for (const [name, color] of Object.entries(PAINT[element(n).family])) card.style.setProperty(`--${name}`, color);
     card.innerHTML = elementCard(n);
     card.hidden = false;
+    showSamples(card);
     const atom = card.querySelector<SVGSVGElement>('.card-atom svg')!;
-    draw = drawAtom(atom, element(n));
+    const paint = drawAtom(atom, element(n));
+    const turn = unturned();
+    let time = 0;
+    draw = (passed) => {
+      time += passed;
+      coast(turn, passed);
+      paint(time, turn);
+    };
+    // Without motion, the atom is only drawn when someone turns it.
+    turnable(atom.closest<HTMLElement>('[data-turn]')!, atom, turn, () => { if (frame === undefined) draw?.(0); });
     // Crop to the widest orbit, so the atom fills its stage.
     atom.setAttribute('viewBox', '-196 -196 392 392');
     draw(0);

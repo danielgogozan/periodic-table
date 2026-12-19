@@ -41,7 +41,8 @@ main {
   --page: min(100%, 1360px);
   padding: 16px;
   overflow-x: clip;
-  font-family: 'Londrina Solid', 'Comic Sans MS', sans-serif;
+  font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  font-stretch: 88%;
   color: #1b1727;
 }
 
@@ -77,9 +78,15 @@ p {
   font-weight: 400;
 }
 
-svg text[font-weight='900'],
+/* The narrow letters let the longest names fit on their tile. */
+.tile text {
+  font-stretch: 75%;
+  font-weight: 600;
+}
+
+svg text[font-weight='800'],
 .chest {
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .chest {
@@ -120,25 +127,113 @@ svg text[font-weight='900'],
   stroke-width: 5;
 }
 
-.weekly-character,
+/* A real sample in a clear cube. */
+.sample {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+/* Samples and atoms follow the hand that drags them. */
+[data-turn] {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  /* A finger that goes up or down still scrolls the page. */
+  touch-action: pan-y;
+}
+
+[data-turn].held {
+  cursor: grabbing;
+}
+
+.weekly-sample {
+  position: absolute;
+  outline: none;
+}
+
 .weekly-thing {
   cursor: pointer;
 }
 
-.weekly-character {
-  outline: none;
-  /* The feet, so the figure sways from the ground up. */
-  transform-origin: 50% 91.8%;
+.weekly-sample:hover,
+.weekly-sample:focus-visible {
+  filter: drop-shadow(0 0 5px #fff9);
 }
 
-.weekly-character:hover,
-.weekly-character:focus-visible {
-  filter: drop-shadow(0 0 5px #fff9);
+/* The things we know the elements from: thin light lines, with one part lit. */
+.art {
+  --line: #f1ebff;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art .o,
+.art .l {
+  stroke: var(--line);
+  stroke-width: 2.2;
+}
+
+.art .o {
+  fill: #ffffff0f;
+}
+
+.art .t {
+  stroke: var(--line);
+  stroke-width: 1.4;
+  opacity: 0.6;
+}
+
+.art .over {
+  fill: var(--behind, #0b0910);
+}
+
+.art .lit {
+  fill: var(--light-up);
+}
+
+.art .glow {
+  stroke: var(--light-up);
+  stroke-width: 2.8;
+}
+
+.art .thick {
+  stroke: var(--light-up);
+  stroke-width: 6;
+}
+
+.art .halo {
+  stroke: var(--light-up);
+  stroke-width: 9;
+  opacity: 0.17;
+}
+
+.art .haze {
+  fill: var(--light-up);
+  opacity: 0.16;
+}
+
+.art .k {
+  stroke: #15121f;
+  stroke-width: 2;
+}
+
+.art .dark {
+  fill: #15121f;
+}
+
+.art .plain {
+  fill: var(--line);
+}
+
+.art .step {
+  stroke-width: 2.4;
 }
 
 /* Finished elements, sorted into groups */
 #shelves {
-  padding: 22px 0 14px;
+  padding: clamp(34px, 4vw, 58px) 0 14px;
   color: #fff;
 }
 
@@ -149,7 +244,7 @@ svg text[font-weight='900'],
 
 #shelves h2 {
   font-size: 40px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.1;
 }
 
@@ -161,7 +256,13 @@ svg text[font-weight='900'],
 .cabinets {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* A cabinet is as high as what is in it, and grows with every element. Only the full ones line up. */
+  align-items: start;
   gap: 18px;
+}
+
+.cabinet.complete {
+  align-self: stretch;
 }
 
 .cabinet {
@@ -170,7 +271,8 @@ svg text[font-weight='900'],
   flex-direction: column;
   padding: 14px 16px 16px;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--base) 24%, #17131f);
+  --behind: color-mix(in srgb, var(--base) 24%, #17131f);
+  background: var(--behind);
   box-shadow: inset 0 0 0 4px var(--base), inset 0 12px 26px rgb(0 0 0 / 0.45);
 }
 
@@ -191,7 +293,7 @@ svg text[font-weight='900'],
 
 .cabinet h3 {
   font-size: 28px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.1;
   color: var(--light);
 }
@@ -202,7 +304,7 @@ svg text[font-weight='900'],
   background: var(--base);
   color: #15121f;
   font-size: 20px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .cabinet header p {
@@ -212,16 +314,43 @@ svg text[font-weight='900'],
 }
 
 .shelf {
-  --row: 168px;
+  --column: 126px;
+  --plank: 56px;
   list-style: none;
   margin: 0 -4px;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  grid-auto-rows: var(--row);
-  /* One plank under every row, with a lighter top so it looks solid. */
-  background: repeating-linear-gradient(transparent 0 112px, var(--light) 112px 119px, var(--base) 119px 162px, rgb(0 0 0 / 0.5) 162px 168px);
+  grid-template-columns: repeat(auto-fill, minmax(var(--column), 1fr));
+  grid-auto-rows: 168px;
+  /* Cuts off the planks at both ends. */
+  overflow: clip;
+  isolation: isolate;
   border-radius: 6px;
+}
+
+.shelf li {
+  position: relative;
+}
+
+/* Every sample brings a plank as wide as the cabinet. In one row they lie exactly on top of each other. */
+.shelf li::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto -100vw 0;
+  height: var(--plank);
+  /* A lighter top and a dark lip, so it looks solid. */
+  background: linear-gradient(var(--light) 7px, var(--base) 7px 50px, #0b0910 50px);
+}
+
+/* Fewer and larger samples. The rows grow until the cabinet is full. */
+.roomy .shelf {
+  --column: 170px;
+}
+
+.complete .shelf {
+  flex: 1;
+  grid-auto-rows: minmax(168px, 1fr);
 }
 
 .spot {
@@ -238,25 +367,36 @@ svg text[font-weight='900'],
   outline: none;
 }
 
-.spot svg {
-  display: block;
-  width: 100%;
-  height: 114px;
-  padding: 0 2px;
-  overflow: visible;
+.spot .pair {
+  container-type: size;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  height: calc(100% - var(--plank) + 2px);
   transform-origin: 50% 100%;
   transition: scale 0.15s;
 }
 
-.spot:hover svg,
-.spot:focus-visible svg,
-.spot.linked svg {
+.pair .sample {
+  width: min(74cqw, 100cqh + 18px);
+  /* The front corner of the cube stands a little before its back corners. */
+  margin: 0 -9px -7px -8px;
+}
+
+.pair svg {
+  width: min(38cqw, 52cqh);
+  overflow: visible;
+}
+
+.spot:hover .pair,
+.spot:focus-visible .pair,
+.spot.linked .pair {
   scale: 1.1;
   filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff);
 }
 
 .spot b,
-.spot span {
+.spot b + span {
   display: block;
   white-space: nowrap;
 }
@@ -264,10 +404,10 @@ svg text[font-weight='900'],
 .spot b {
   margin-top: 5px;
   font-size: 18px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
-.spot span {
+.spot b + span {
   font-size: 15px;
 }
 
@@ -315,7 +455,7 @@ svg text[font-weight='900'],
   border: 2px solid #fff;
   background: var(--base);
   color: #15121f;
-  font-weight: 900;
+  font-weight: 800;
   box-shadow: 0 0 12px #ffe98a;
 }
 
@@ -324,20 +464,25 @@ svg text[font-weight='900'],
   outline-offset: 2px;
 }
 
-/* The card is plain HTML on top of everything. */
+/* The card is a display case from the shelves, with a plank in the colour of the group. */
 .card {
+  /* Plenty of air, and a little less on a low screen so that it still fits. */
+  --air: clamp(16px, 3.4dvh, 30px);
+  --side: 28px;
+  /* On a low screen the pictures shrink, not the space around them. */
+  --tall: max(150px, 100dvh - 476px);
+  --behind: color-mix(in srgb, var(--base) 10%, #15111f);
   position: absolute;
   z-index: 2;
-  width: min(460px, calc(100vw - 16px));
+  width: min(580px, calc(100vw - 16px));
   max-height: calc(100dvh - 16px);
   overflow: auto;
-  padding: 16px;
-  border-radius: 18px;
-  background: #fff6df;
-  color: #1b1727;
-  font-size: 17px;
-  line-height: 1.3;
-  box-shadow: 0 0 0 4px #15121f, 0 18px 34px rgb(0 0 0 / 0.45);
+  border-radius: 22px;
+  background: var(--behind);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1.25;
+  box-shadow: 0 0 0 4px var(--base), 0 0 0 7px #0b0910, 0 24px 60px 6px rgb(0 0 0 / 0.6);
 }
 
 .card[hidden] {
@@ -349,136 +494,191 @@ svg text[font-weight='900'],
   max-height: calc(100dvh - 16px);
 }
 
-.card-atom {
-  margin: 14px 0 0;
-  border-radius: 12px;
-  background: #19152d;
-  color: #fff6df;
+.card b {
+  font-weight: 800;
+}
+
+/* The element as you can hold it, next to one atom of it. Their words share the row below. */
+.stages {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  grid-template-rows: auto auto;
+  gap: 8px 20px;
+  padding: var(--air) var(--side);
+  background:
+    radial-gradient(60% 80% at 68% 45%, color-mix(in srgb, var(--base) 34%, transparent), transparent),
+    radial-gradient(circle, #fff9 1px, transparent 1.700px) 17px 21px / 127px 89px,
+    radial-gradient(circle, #ffe98a99 1.200px, transparent 2px) 70px 55px / 211px 137px,
+    #0e0b18;
+}
+
+.card figure {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: center;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.2;
+}
+
+/* The picture has room around the cube, so it may stick out. */
+.card-sample .sample {
+  width: min(116%, var(--tall));
+  justify-self: center;
+}
+
+.card-sample figcaption {
+  align-self: start;
+  color: #d7d0e8;
+  font-size: 17px;
 }
 
 .card-atom svg {
   display: block;
   width: 100%;
-  height: clamp(170px, 44dvh, 370px);
+  max-height: var(--tall);
+  aspect-ratio: 1;
 }
 
 .card-atom figcaption {
   display: flex;
-  justify-content: space-evenly;
-  gap: 8px;
-  padding: 0 10px 10px;
+  flex-wrap: wrap;
+  align-self: start;
+  justify-content: center;
+  gap: 0 22px;
 }
 
 .card header {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 14px;
   align-items: center;
-  padding-right: 34px;
+  padding: 14px var(--side) 15px;
+  border-top: 8px solid var(--light);
+  background: var(--base);
+  color: #15121f;
+  box-shadow: 0 6px rgb(0 0 0 / 0.5);
 }
 
 .card header b {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 62px;
-  flex: none;
+  padding: 3px 9px 4px;
   border-radius: 8px;
-  background: var(--base);
-  color: var(--ink);
-  font-size: 36px;
-  font-weight: 900;
+  background: var(--ink);
+  color: var(--light);
+  font-size: 30px;
+  line-height: 1;
 }
 
 .card h2 {
-  margin: 0;
-  font-size: 30px;
-  font-weight: 900;
+  font-size: 36px;
+  font-weight: 800;
   line-height: 1;
 }
 
 .card header p {
-  margin: 4px 0 0;
-}
-
-.card dl {
-  margin: 14px 0;
-  display: grid;
-  gap: 5px;
-}
-
-.card dl div {
-  display: grid;
-  grid-template-columns: 116px 1fr;
-  gap: 10px;
-}
-
-.card dt {
-  color: #6b6275;
-}
-
-.card dd {
-  margin: 0;
-}
-
-.card p {
-  margin: 0 0 12px;
-}
-
-.card b {
-  font-weight: 900;
-}
-
-.card button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  border: 2px solid #15121f;
-  border-radius: 99px;
-  background: #ffe98a;
-  padding: 3px 11px;
-  margin: 2px 0;
-}
-
-.card .close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  margin: 0;
-  font-size: 22px;
-  line-height: 1;
-}
-
-.card a {
-  color: #1c5a9e;
-}
-
-.card :focus-visible {
-  outline: 3px solid #1c5a9e;
-  outline-offset: 2px;
+  margin-left: auto;
+  font-size: 20px;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .known {
   display: flex;
-  gap: 12px;
+  gap: 22px;
   align-items: center;
-  margin-top: 14px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: #f0e2bd;
+  padding: calc(var(--air) + 6px) var(--side) var(--air);
 }
 
 .known svg {
   flex: none;
-  width: 72px;
-  height: 74px;
+  width: 96px;
+  overflow: visible;
 }
 
-.card .known p {
+.known p {
+  color: #d7d0e8;
+  font-size: 25px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.known b {
+  color: #fff;
+}
+
+.card footer {
+  display: flex;
+  gap: 18px 24px;
+  align-items: center;
+  margin: 0 var(--side);
+  padding: calc(var(--air) * 0.75) 0 var(--air);
+  border-top: 2px solid color-mix(in srgb, var(--base) 38%, transparent);
+}
+
+.card dl {
+  display: flex;
+  gap: 32px;
   margin: 0;
-  font-size: 19px;
+}
+
+.card dl div:first-child {
+  flex: none;
+}
+
+.card dt {
+  margin-bottom: 3px;
+  color: #b9b0cf;
+  font-size: 16px;
+}
+
+.card dd {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.card footer a {
+  margin-left: auto;
+  padding: 7px 16px 8px;
+  border: 2px solid var(--light);
+  border-radius: 99px;
+  color: var(--light);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.card footer a:hover {
+  background: var(--light);
+  color: #15121f;
+}
+
+.card .close {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff1f;
+  color: #fff;
+  cursor: pointer;
+}
+
+.card .close:hover {
+  background: #ffffff40;
+}
+
+.card :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
 
 #class dialog {
@@ -510,7 +710,7 @@ dialog header {
 
 dialog h2 {
   font-size: 36px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 dialog button {
@@ -533,7 +733,7 @@ dialog .main {
   padding: 9px 22px;
   background: #ffd83a;
   color: #15121f;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 dialog .columns {
@@ -692,9 +892,6 @@ dialog footer p {
   .poster {
     width: 1150px;
   }
-  #shelves {
-    padding: 10px 0 4px;
-  }
   .cabinets {
     gap: 12px;
   }
@@ -705,6 +902,11 @@ dialog footer p {
   }
   .shelf {
     grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+    font-stretch: 78%;
+  }
+  .shelf,
+  .complete .shelf {
+    grid-auto-rows: 142px;
   }
   .chip {
     width: 35px;
@@ -733,10 +935,43 @@ dialog footer p {
     top: auto !important;
     bottom: 8px;
     width: auto;
-    max-height: 80dvh;
   }
-  .card-atom svg {
-    height: clamp(170px, 34dvh, 300px);
+  .card {
+    --air: clamp(14px, 2.7dvh, 24px);
+    --side: 20px;
+    --tall: max(150px, 100dvh - 480px);
+    font-stretch: 78%;
+  }
+  .stages {
+    column-gap: 12px;
+  }
+  .card-sample figcaption {
+    font-size: 15px;
+  }
+  .card h2 {
+    font-size: 28px;
+  }
+  .card header p {
+    font-size: 18px;
+  }
+  .card header {
+    column-gap: 11px;
+  }
+  .known {
+    gap: 16px;
+  }
+  .known svg {
+    width: 84px;
+  }
+  .known p {
+    font-size: 22px;
+  }
+  .card footer {
+    flex-wrap: wrap;
+  }
+  .card footer a {
+    flex: 1;
+    text-align: center;
   }
 }
 
@@ -744,20 +979,6 @@ dialog footer p {
   .tile.current {
     animation: bounce 1.6s ease-in-out infinite;
     will-change: transform;
-  }
-  .weekly-character {
-    animation: sway 2.8s ease-in-out infinite;
-    will-change: transform;
-  }
-  .spot:hover .figure {
-    transform-origin: 0 92px;
-    animation: sway 2.8s ease-in-out infinite;
-  }
-  .weekly-character .wave,
-  .spot:hover .wave {
-    transform-box: fill-box;
-    transform-origin: 0 100%;
-    animation: wave 0.9s ease-in-out infinite alternate;
   }
 }
 
@@ -796,8 +1017,4 @@ dialog footer p {
 @keyframes sway {
   0%, 100% { transform: rotate(-2deg); }
   50% { transform: rotate(2deg) scaleY(0.97); }
-}
-@keyframes wave {
-  from { transform: rotate(-9deg); }
-  to { transform: rotate(13deg); }
 }
