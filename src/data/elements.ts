@@ -216,3 +216,6 @@ export function element(number: number): Element {
   if (!found) throw new Error(`There is no element ${number}`);
   return found;
 }
+
+/** The mass as a whole number: protons plus neutrons in a typical atom. */
+export const wholeMass = (e: Element): number => Math.round(Number(e.mass.replace(/[[\]]/g, '')));

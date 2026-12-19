@@ -1,7 +1,7 @@
 import { character } from '../art/character';
 import { dim, mix, PAINT } from '../art/palette';
 import { leadOf, THINGS } from '../art/things';
-import { element, ELEMENTS, type Element } from '../data/elements';
+import { element, ELEMENTS, type Element, wholeMass } from '../data/elements';
 import { jigsawCuts } from '../lib/jigsaw';
 import { seeded } from '../lib/random';
 import type { Status } from '../lib/schedule';
@@ -35,12 +35,11 @@ function tile(e: Element, status: Status): string {
   const bright = now || status.studied.includes(e.number);
   const { base, ink } = PAINT[e.family];
   const { x, y } = corner(e.col, e.row);
-  const mass = Math.round(Number(e.mass.replace(/[[\]]/g, '')));
   return (
     `<g class="tile${now ? ' current' : ''}" data-n="${e.number}" role="button" tabindex="0" aria-label="${e.number} ${e.name}, ${now ? 'this week' : bright ? 'finished' : 'still to come'}" transform="translate(${x} ${y}) scale(${SCALE})"><g class="tile-face"${now ? ' filter="url(#glow)"' : ''}>` +
     `<rect width="66" height="74" fill="${bright ? base : dim(base, 0.5)}" stroke="#0b0910" stroke-width="2"/>` +
     `<g fill="${bright ? ink : mix(ink, '#08060d', 0.4)}"><text x="4" y="13" font-size="12">${e.number}</text><text x="33" y="43" font-size="35" font-weight="900" text-anchor="middle">${e.symbol}</text></g>` +
-    `<g fill="${bright ? '#15121f' : '#0b0910'}" text-anchor="middle"><text x="33" y="56" font-size="${e.name.length > 11 ? 9.6 : 11.5}">${e.name.toUpperCase()}</text><text x="33" y="69" font-size="11.5">${mass}</text></g></g></g>`
+    `<g fill="${bright ? '#15121f' : '#0b0910'}" text-anchor="middle"><text x="33" y="56" font-size="${e.name.length > 11 ? 9.6 : 11.5}">${e.name.toUpperCase()}</text><text x="33" y="69" font-size="11.5">${wholeMass(e)}</text></g></g></g>`
   );
 }
 

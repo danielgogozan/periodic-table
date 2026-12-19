@@ -10,18 +10,18 @@
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    body:not(.admin) #class {
+    #class {
       view-timeline-name: --lecture-arrival;
     }
 
-    body:not(.admin) #class .room {
+    #class .room {
       transform-origin: center top;
       animation: lecture-arrival cubic-bezier(.22, .61, .36, 1) backwards;
       animation-timeline: --lecture-arrival;
       animation-range: entry 0% entry min(32svh, 240px);
     }
 
-    body:not(.admin) #class .room:focus-within {
+    #class .room:focus-within {
       animation: none;
     }
   }

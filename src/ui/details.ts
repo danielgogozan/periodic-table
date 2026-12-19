@@ -44,7 +44,10 @@ export function details(): void {
     card.classList.toggle('over-atom', overAtom);
     card.innerHTML = elementCard(n);
     card.hidden = false;
-    draw = drawAtom(card.querySelector<SVGSVGElement>('.card-atom svg')!, element(n));
+    const atom = card.querySelector<SVGSVGElement>('.card-atom svg')!;
+    draw = drawAtom(atom, element(n));
+    // Crop to the widest orbit, so the atom fills its stage.
+    atom.setAttribute('viewBox', '-196 -196 392 392');
     draw(0);
     updateMotion();
     card.scrollTop = 0;

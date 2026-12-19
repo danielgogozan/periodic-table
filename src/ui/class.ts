@@ -75,18 +75,14 @@ function animateLectureAtom({ atom, draw }: ReturnType<typeof lectureModel>, red
   document.addEventListener('visibilitychange', updateMotion);
 }
 
-/** The classroom has a desk for each person and a free one to join. Tapping a classmate shows a thought, unless onTap is given. */
-export function classSection(root: HTMLElement, people: Pupil[], guests: number[], atomNumber: number | undefined, options: {
-  allowJoin: boolean;
-  onTap?: (person: Pupil, desk: number) => void;
-}): void {
-  const { allowJoin, onTap } = options;
+/** The classroom has a desk for each person and a free one to join. Tapping a classmate shows a thought. */
+export function classSection(root: HTMLElement, people: Pupil[], guests: number[], atomNumber: number | undefined, allowJoin: boolean): void {
   const joinDialog = allowJoin ? `<dialog aria-labelledby="join-title">${form()}</dialog>` : '';
   root.innerHTML = `<div class="room"><div class="scene"></div></div>${joinDialog}`;
 
   const view = root.querySelector<HTMLElement>('.room')!;
   const scene = root.querySelector<HTMLElement>('.scene')!;
-  const publicClass = people.length > 0 && !document.body.classList.contains('admin');
+  const hasClass = people.length > 0;
   const nextThought = classThought();
   let roomVisible = false;
   let previousSpeaker: HTMLElement | undefined;
@@ -143,7 +139,7 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
   new ResizeObserver(fit).observe(view);
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  if (publicClass) animateClass(view, reducedMotion);
+  if (hasClass) animateClass(view, reducedMotion);
   let clockTimer: number | undefined;
   function tick(): void {
     clearTimeout(clockTimer);
@@ -227,7 +223,7 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
     scheduleThought();
   }
 
-  if (publicClass) {
+  if (hasClass) {
     function updateThoughts(): void {
       dismissThought();
       scheduleThought();
@@ -255,12 +251,10 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
   scene.addEventListener('click', (event) => {
     const at = (event.target as Element).closest('.hit, .front')?.closest<HTMLElement>('.seat');
     if (!at) return;
-    const desk = Number(at.dataset.desk);
     if (at.classList.contains('free')) {
       dismissThought();
       join();
     }
-    else if (onTap) onTap(people[desk]!, desk);
     else if (thought?.tapped && thought.speaker === at) dismissThought();
     else showThought(at, true);
   });
@@ -303,7 +297,6 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
     choose('shirt', Object.keys(SHIRTS));
     submit.textContent = 'Join the class';
     note.textContent = import.meta.env.DEV ? 'Saves to the local roster on this machine.' : 'Everybody who opens the page will see you.';
-    code.parentElement!.hidden = root.classList.contains('unlocked'); // the admin has shown a password already
     refresh();
     dialog.showModal();
     dialog.scrollTop = 0;

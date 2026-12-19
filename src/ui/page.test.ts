@@ -38,6 +38,14 @@ describe('the card', () => {
     expect(card).not.toContain('Mass');
     expect(count(card, '<dt>')).toBe(2);
   });
+  it.each([
+    [1, '<b>0</b> neutrons<', '<b>1</b> electron<'],
+    [2, '<b>2</b> neutrons<', '<b>2</b> electrons<'],
+    [27, '<b>32</b> neutrons<', '<b>27</b> electrons<'],
+    [92, '<b>146</b> neutrons<', '<b>92</b> electrons<'],
+  ])('counts the particles of element %i', (n, ...counts) => {
+    for (const words of counts) expect(elementCard(n)).toContain(words);
+  });
   it('says something else for elements that nobody has at home', () => {
     expect(elementCard(99)).toContain('You know its name from <b>Albert Einstein</b>.');
   });

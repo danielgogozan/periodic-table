@@ -8,7 +8,7 @@ const TEAM_TEMPLATE = fileURLToPath(new URL('../src/config/team.json', import.me
 const TEAM = fileURLToPath(new URL('../src/config/team.local.json', import.meta.url));
 
 /** Keep changes to the development roster in an ignored file. */
-export function saveTeam(password: string): Plugin {
+export function saveTeam(): Plugin {
   return {
     name: 'save-team',
     apply: 'serve',
@@ -18,18 +18,16 @@ export function saveTeam(password: string): Plugin {
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
       }
-      const answer = desk(TEAM, password);
+      const answer = desk(TEAM);
       server.middlewares.use(async (req, res, next) => {
-        const path = /\/__(team|admin)$/.exec(req.url ?? '')?.[1];
-        if (!path) return next();
+        if (!req.url?.endsWith('/__team')) return next();
         let body = '';
         req.setEncoding('utf8');
         for await (const chunk of req) {
           body += chunk;
           if (body.length > 2000) return req.destroy();
         }
-        const { status, words, cookie } = await answer({ method: req.method ?? 'GET', path, type: req.headers['content-type'], cookie: req.headers.cookie, body });
-        if (cookie) res.setHeader('Set-Cookie', cookie);
+        const { status, words } = await answer({ method: req.method ?? 'GET', type: req.headers['content-type'], body });
         res.statusCode = status;
         res.end(words);
       });
@@ -47,7 +45,7 @@ function demoShortcut(base: string): Connect.NextHandleFunction {
   };
 }
 
-/** GitHub Pages needs a physical index for each path. */
+/** GitHub Pages needs a physical index for the demo path. */
 export function projectPages(): Plugin {
   return {
     name: 'project-pages',
@@ -58,10 +56,8 @@ export function projectPages(): Plugin {
       server.middlewares.use(demoShortcut(server.config.base));
     },
     async writeBundle({ dir }) {
-      for (const route of ['admin', 'demo']) {
-        await mkdir(`${dir}/${route}`, { recursive: true });
-        await copyFile(`${dir}/index.html`, `${dir}/${route}/index.html`);
-      }
+      await mkdir(`${dir}/demo`, { recursive: true });
+      await copyFile(`${dir}/index.html`, `${dir}/demo/index.html`);
     },
   };
 }
