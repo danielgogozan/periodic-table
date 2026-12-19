@@ -39,6 +39,8 @@ export function atomOfTheWeek(root: HTMLElement, status: Status, puzzle: HTMLEle
     </div>`;
   root.hidden = false;
 
+  const heading = root.querySelector<HTMLElement>('.weekly-atom-heading')!;
+  const select = root.querySelector<HTMLElement>('.weekly-atom-select');
   const title = root.querySelector('h1')!;
   const count = root.querySelector('.weekly-atom-count')!;
   const svg = root.querySelector('svg')!;
@@ -50,8 +52,8 @@ export function atomOfTheWeek(root: HTMLElement, status: Status, puzzle: HTMLEle
   let previous: number | undefined;
   let frame: number | undefined;
   let inView = false;
-  let scrollFrame: number | undefined;
   let progress = 0;
+  let place: ReturnType<typeof measure>;
   let tile: SVGElement | null = null;
   let panStart = 0;
   let lastPan: number | undefined;
@@ -71,89 +73,109 @@ export function atomOfTheWeek(root: HTMLElement, status: Status, puzzle: HTMLEle
     draw(time);
   }
 
-  function step(now: number): void {
-    if (previous !== undefined) time += (now - previous) / 1000;
-    previous = now;
-    draw(time);
-    frame = requestAnimationFrame(step);
-  }
-
-  function updateMotion(): void {
-    const running = inView && progress < 1 && !document.hidden && !reduce.matches;
-    if (running && frame === undefined) frame = requestAnimationFrame(step);
-    if (!running && frame !== undefined) {
-      cancelAnimationFrame(frame);
-      frame = previous = undefined;
-    }
-  }
-
-  function updateScroll(): void {
-    scrollFrame = undefined;
+  /** Everything the flight needs to know about the layout. Read once per layout, because reading it on every frame is slow. */
+  function measure() {
+    const page = root.parentElement!.getBoundingClientRect();
+    const top = page.top + scrollY;
     const height = root.offsetHeight;
-    const table = puzzle.getBoundingClientRect();
-    let box = tile?.getBoundingClientRect();
+    const table = { left: puzzle.offsetLeft, top: top + puzzle.offsetTop - root.parentElement!.offsetTop };
+    const viewBox = svg.viewBox.baseVal;
+    const atom = {
+      x: root.offsetLeft + model.offsetLeft + model.offsetWidth / 2,
+      y: model.offsetTop + model.offsetHeight / 2,
+      width: Math.min(svg.clientWidth, svg.clientHeight * viewBox.width / viewBox.height),
+      height: svg.clientHeight,
+    };
+    let goal: { x: number; y: number; scale: number } | undefined;
+    if (tile) {
+      // The styles give the tile's resting place, without its bounce.
+      const style = getComputedStyle(tile);
+      const [x, y, w, h] = [style.left, style.top, style.width, style.height].map(parseFloat) as [number, number, number, number];
+      goal = { x: x + w / 2, y: y + h / 2, scale: Math.min(w / atom.width, h / atom.height) };
+    }
     // Let lower tiles rise into view before the atom completes its journey.
-    const landingTop = box ? Math.min(height * 0.2, innerHeight - 40 - (box.top + box.height / 2 - table.top)) : height * 0.2;
-    const previousProgress = progress;
-    progress = reduce.matches ? 0 : unit((height - table.top) / (height - landingTop));
-    const flying = !!tile && progress > 0 && progress < 1;
+    const landing = goal ? Math.min(height * 0.2, innerHeight - 40 - goal.y) : height * 0.2;
+    return { top, height, table, atom, goal, landing, width: puzzle.clientWidth, maxPan: puzzle.scrollWidth - puzzle.clientWidth };
+  }
+
+  /** How far the atom should be on its way, for the current scroll position. */
+  const wanted = () => (reduce.matches ? 0 : unit((place.height - (place.table.top - scrollY)) / (place.height - place.landing)));
+
+  /** Moves the atom to a point on its way from the top of the page to its tile. */
+  function fly(next: number): void {
+    const before = progress;
+    progress = next;
+    const { top, height, table, atom, goal, width, maxPan } = place;
+    const flying = !!goal && progress > 0 && progress < 1;
     root.classList.toggle('is-docking', flying);
     root.classList.toggle('is-docked', progress === 1);
     tile?.classList.toggle('atom-landed', progress === 1);
-    if (progress === 1 && previousProgress < 1 && document.activeElement === trigger) {
-      tile?.focus({ preventScroll: true });
-    }
+    if (progress === 1 && before < 1 && document.activeElement === trigger) tile?.focus({ preventScroll: true });
 
     let scale = 1 - 0.72 * progress;
     let opacity = 1 - progress ** 3;
     let x = 0;
     let y = 0;
-
-    if (tile && box && (flying || progress !== previousProgress)) {
-      const maxPan = puzzle.scrollWidth - puzzle.clientWidth;
-      if (previousProgress === 0 && progress > 0 && table.bottom > 0) panStart = lastPan = puzzle.scrollLeft;
+    if (goal && (flying || progress !== before)) {
+      let pan = puzzle.scrollLeft;
+      if (before === 0 && progress > 0) panStart = lastPan = pan;
       // When someone swipes the table themselves, leave its horizontal position in their hands.
-      if (lastPan !== undefined && Math.abs(lastPan - puzzle.scrollLeft) > 2) lastPan = undefined;
-      if (!reduce.matches && maxPan > 1 && lastPan !== undefined) {
-        const contentX = box.left + box.width / 2 - table.left + puzzle.scrollLeft;
-        const destination = Math.max(0, Math.min(maxPan, contentX - puzzle.clientWidth / 2));
-        const pan = Math.round(panStart + (destination - panStart) * ease(unit(progress / 0.84)));
-        if (puzzle.scrollLeft !== pan) {
-          puzzle.scrollLeft = pan;
-          box = tile.getBoundingClientRect();
-        }
-        lastPan = puzzle.scrollLeft;
+      if (lastPan !== undefined && Math.abs(lastPan - pan) > 2) lastPan = undefined;
+      if (maxPan > 1 && lastPan !== undefined) {
+        const destination = Math.max(0, Math.min(maxPan, goal.x - width / 2));
+        const to = Math.round(panStart + (destination - panStart) * ease(unit(progress / 0.84)));
+        if (to !== pan) puzzle.scrollLeft = to;
+        lastPan = pan = to;
       }
 
-      const origin = root.getBoundingClientRect();
-      const originX = origin.left + model.offsetLeft + model.offsetWidth / 2;
-      const originY = origin.top + model.offsetTop + model.offsetHeight / 2;
       const travel = ease(progress);
-      x = (box.left + box.width / 2 - originX) * travel;
-      y = (box.top + box.height / 2 - originY) * travel - Math.sin(Math.PI * travel) * Math.min(height * 0.09, 52);
-      const viewBox = svg.viewBox.baseVal;
-      const renderedWidth = Math.min(svg.clientWidth, svg.clientHeight * viewBox.width / viewBox.height);
-      const tileScale = Math.min(box.width / renderedWidth, box.height / svg.clientHeight);
-      scale = 1 + (tileScale - 1) * (1 - (1 - progress) ** 1.5);
+      const stuck = Math.max(0, top - scrollY);
+      x = (table.left + goal.x - pan - atom.x) * travel;
+      y = (table.top - scrollY + goal.y - stuck - atom.y) * travel - Math.sin(Math.PI * travel) * Math.min(height * 0.09, 52);
+      scale = 1 + (goal.scale - 1) * (1 - (1 - progress) ** 1.5);
       opacity = 1 - unit((progress - 0.93) / 0.07);
     }
+    model.style.transform = progress ? `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})` : '';
+    model.style.opacity = String(opacity);
+    heading.style.opacity = String(Math.max(0, 1 - 1.65 * progress));
+    if (select) select.style.opacity = heading.style.opacity;
+  }
 
-    model.style.setProperty('--atom-scroll-x', `${x}px`);
-    model.style.setProperty('--atom-scroll-y', `${y}px`);
-    model.style.setProperty('--atom-scroll-scale', String(scale));
-    model.style.setProperty('--atom-scroll-opacity', String(opacity));
-    root.style.setProperty('--atom-heading-opacity', String(Math.max(0, 1 - 1.65 * progress)));
+  function step(now: number): void {
+    frame = undefined;
+    const passed = previous === undefined ? 16 : Math.min(100, now - previous);
+    previous = now;
+    const goal = wanted();
+    // Glide towards the scroll position, so a quick swipe still shows a flight instead of a jump.
+    const next = progress + (goal - progress) * (1 - Math.exp(-passed / 60));
+    if (progress !== goal || progress > 0) fly(Math.abs(goal - next) < 0.002 ? goal : next);
+    if (inView && progress < 1) {
+      time += passed / 1000;
+      draw(time);
+    }
     updateMotion();
   }
 
-  function queueScroll(): void {
-    if (scrollFrame === undefined) scrollFrame = requestAnimationFrame(updateScroll);
+  function updateMotion(): void {
+    const running = !document.hidden && !reduce.matches && ((inView && progress < 1) || progress !== wanted());
+    if (running) frame ??= requestAnimationFrame(step);
+    else {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = previous = undefined;
+    }
+  }
+
+  function updateLayout(): void {
+    place = measure();
+    fly(wanted());
+    updateMotion();
   }
 
   show(first);
+  updateLayout();
   root.querySelector('select')?.addEventListener('change', (event) => {
     show(Number((event.currentTarget as HTMLSelectElement).value));
-    queueScroll();
+    updateLayout();
   });
   root.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'touch' || reduce.matches || progress > 0) return;
@@ -167,10 +189,10 @@ export function atomOfTheWeek(root: HTMLElement, status: Status, puzzle: HTMLEle
     inView = entry!.isIntersecting;
     updateMotion();
   }).observe(svg);
-  window.addEventListener('scroll', queueScroll, { passive: true });
-  puzzle.addEventListener('scroll', queueScroll, { passive: true });
-  new ResizeObserver(queueScroll).observe(root);
-  reduce.addEventListener('change', queueScroll);
+  window.addEventListener('scroll', updateMotion, { passive: true });
+  const resized = new ResizeObserver(updateLayout);
+  resized.observe(root);
+  resized.observe(puzzle);
+  reduce.addEventListener('change', updateLayout);
   document.addEventListener('visibilitychange', updateMotion);
-  queueScroll();
 }

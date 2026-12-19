@@ -30,17 +30,29 @@ function stars(): string {
   ).join('');
 }
 
+/** This week's tile is drawn a little larger than its neighbours. */
+const CURRENT = 1.12;
+
+/** Places a small drawing over the poster, in the poster's own units. */
+const over = (x: number, y: number, width: number, height: number) => {
+  const percent = (part: number, whole: number) => `${((100 * part) / whole).toFixed(3)}%`;
+  return `style="left:${percent(x, WIDTH)};top:${percent(y, HEIGHT)};width:${percent(width, WIDTH)};height:${percent(height, HEIGHT)}"`;
+};
+
 function tile(e: Element, status: Status): string {
   const now = status.current.includes(e.number);
   const bright = now || status.studied.includes(e.number);
   const { base, ink } = PAINT[e.family];
   const { x, y } = corner(e.col, e.row);
-  return (
-    `<g class="tile${now ? ' current' : ''}" data-n="${e.number}" role="button" tabindex="0" aria-label="${e.number} ${e.name}, ${now ? 'this week' : bright ? 'finished' : 'still to come'}" transform="translate(${x} ${y}) scale(${SCALE})"><g class="tile-face"${now ? ' filter="url(#glow)"' : ''}>` +
+  const about = `data-n="${e.number}" role="button" tabindex="0" aria-label="${e.number} ${e.name}, ${now ? 'this week' : bright ? 'finished' : 'still to come'}"`;
+  const face =
+    `<g class="tile-face"${now ? ' filter="url(#glow)"' : ''}>` +
     `<rect width="66" height="74" fill="${bright ? base : dim(base, 0.5)}" stroke="#0b0910" stroke-width="2"/>` +
     `<g fill="${bright ? ink : mix(ink, '#08060d', 0.4)}"><text x="4" y="13" font-size="12">${e.number}</text><text x="33" y="43" font-size="35" font-weight="900" text-anchor="middle">${e.symbol}</text></g>` +
-    `<g fill="${bright ? '#15121f' : '#0b0910'}" text-anchor="middle"><text x="33" y="56" font-size="${e.name.length > 11 ? 9.6 : 11.5}">${e.name.toUpperCase()}</text><text x="33" y="69" font-size="11.5">${wholeMass(e)}</text></g></g></g>`
-  );
+    `<g fill="${bright ? '#15121f' : '#0b0910'}" text-anchor="middle"><text x="33" y="56" font-size="${e.name.length > 11 ? 9.6 : 11.5}">${e.name.toUpperCase()}</text><text x="33" y="69" font-size="11.5">${wholeMass(e)}</text></g></g>`;
+  if (!now) return `<g class="tile" ${about} transform="translate(${x} ${y}) scale(${SCALE})">${face}</g>`;
+  const extra = (CURRENT - 1) / 2;
+  return `<svg class="tile current" ${about} viewBox="0 0 66 74" ${over(x - CELL * extra, y - ROW * extra, CELL * CURRENT, ROW * CURRENT)}>${face}</svg>`;
 }
 
 /** The two cells in the main table that stand for the rows below it. */
@@ -63,8 +75,8 @@ function twoLines(words: string): string[] {
   return [words.slice(0, middle), words.slice(middle + 1)];
 }
 
-/** This week, in the gap above the metals. */
-function thisWeek(status: Status): string {
+/** This week, in the gap above the metals. The characters move, so they come apart from the rest. */
+function thisWeek(status: Status): { still: string; characters: string } {
   const guests = (status.current.length ? status.current : status.next).slice(0, 3);
   const then = status.next.length ? `, then ${names(status.next)}` : ', and it is the very last one';
   const { small, big, under } = {
@@ -80,26 +92,23 @@ function thisWeek(status: Status): string {
     known = things.length === 1 ? `${leadOf(things[0]!)} ${things[0]!.from}` : `Think of ${things.map((t) => t.label).join(' and ')}`;
   }
   const lines = twoLines(known);
-  const characters = guests.map((n, i) => {
-    const e = element(n);
-    const solo = guests.length === 1;
-    const x = solo ? 432 : 455 + (i - (guests.length - 1) / 2) * 115;
-    const size = solo ? 1.42 : 0.72;
-    const iconX = x + (solo ? 176 : 69);
-    return (
-      `<g class="weekly-character" data-n="${n}" role="button" tabindex="0" aria-label="About ${e.name}">` +
-      `<g transform="translate(${x} 222) scale(${size})">${character(e)}</g>` +
-      `<g class="weekly-thing" transform="translate(${iconX} ${solo ? 337 : 322}) scale(${solo ? 1.5 : 0.82})" aria-hidden="true">${things[i]!.art}</g></g>`
-    );
-  }).join('');
+  const solo = guests.length === 1;
+  const spots = guests.map((n, i) => ({ n, x: solo ? 432 : 455 + (i - (guests.length - 1) / 2) * 115, art: things[i]!.art }));
+  const size = solo ? 1.42 : 0.72;
+  const characters = spots.map(({ n, x }) =>
+    `<svg class="weekly-character" data-n="${n}" role="button" tabindex="0" aria-label="About ${element(n).name}" viewBox="-100 -110 200 220" ${over(x - 100 * size, 222 - 110 * size, 200 * size, 220 * size)}>${character(element(n))}</svg>`
+  ).join('');
+  const icons = spots.map(({ n, x, art }) =>
+    `<g class="weekly-thing" data-n="${n}" transform="translate(${x + (solo ? 176 : 69)} ${solo ? 337 : 322}) scale(${solo ? 1.5 : 0.82})" aria-hidden="true">${art}</g>`
+  ).join('');
   const phaseLabel = small ? `<text x="${TEXT_X}" y="106" font-size="36" fill="#ffd83a" letter-spacing="3">${small}</text>` : '';
-  return (
-    characters +
+  const still =
+    icons +
     `<g text-anchor="middle" fill="#fff">${phaseLabel}` +
     `<text x="${TEXT_X}" y="202" font-size="${Math.min(108, 1050 / big.length)}" font-weight="900">${big}</text>` +
     lines.map((words, i) => `<text x="${TEXT_X}" y="${lines.length > 1 ? 242 + i * 32 : 256}" font-size="${Math.min(lines.length > 1 ? 30 : 34, 1260 / Math.max(words.length, 1))}">${words}</text>`).join('') +
-    `<text x="${TEXT_X}" y="306" font-size="${Math.min(29, 1150 / under.length)}" fill="#b5b0c6">${under}</text></g>`
-  );
+    `<text x="${TEXT_X}" y="306" font-size="${Math.min(29, 1150 / under.length)}" fill="#b5b0c6">${under}</text></g>`;
+  return { still, characters };
 }
 
 function progress(status: Status): string {
@@ -115,15 +124,23 @@ function progress(status: Status): string {
 /** A filter inside the drawing, because Safari ignores CSS shadows there. */
 const GLOW = `<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#fff"/><feDropShadow dx="0" dy="0" stdDeviation="9" flood-color="#ffe98a"/></filter>`;
 
-/** The puzzle: the whole table, with this week's element in the gap. */
+/**
+ * The puzzle: the whole table, with this week's element in the gap.
+ * Safari repaints a whole drawing when one part of it moves, which is far too slow for one this size.
+ * So the table itself never changes, and every part that moves is a small drawing on top of it.
+ */
 export function poster(status: Status): string {
   const cuts = jigsawCuts(WIDTH, HEIGHT, 18, 11);
-  // This week's tile comes last, so its glow lies on top of its neighbours.
-  const tiles = [...ELEMENTS].sort((a, b) => Number(status.current.includes(a.number)) - Number(status.current.includes(b.number)));
+  const isCurrent = (e: Element) => status.current.includes(e.number);
+  const draw = (elements: Element[]) => elements.map((e) => tile(e, status)).join('');
+  const { still, characters } = thisWeek(status);
+  const viewBox = `viewBox="0 0 ${WIDTH} ${HEIGHT}"`;
   return (
-    `<svg class="poster" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="Periodic table puzzle"><clipPath id="round"><rect width="${WIDTH}" height="${HEIGHT}" rx="54"/></clipPath>${GLOW}<g clip-path="url(#round)">` +
-    `<rect width="${WIDTH}" height="${HEIGHT}" fill="#0b0910"/>${stars()}${thisWeek(status)}${progress(status)}${standIn(6, '57-71', 'lanthanide')}${standIn(7, '89-103', 'actinide')}` +
-    tiles.map((e) => tile(e, status)).join('') +
-    `<g class="cuts" fill="none"><path d="${cuts}" stroke="#fff" stroke-opacity=".22" stroke-width="2" transform="translate(1.6 1.6)"/><path d="${cuts}" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g></g></svg>`
+    `<div class="poster" role="group" aria-label="Periodic table puzzle">` +
+    `<svg class="table" ${viewBox}><clipPath id="round"><rect width="${WIDTH}" height="${HEIGHT}" rx="54"/></clipPath>${GLOW}<g clip-path="url(#round)">` +
+    `<rect width="${WIDTH}" height="${HEIGHT}" fill="#0b0910"/>${stars()}${still}${progress(status)}${standIn(6, '57-71', 'lanthanide')}${standIn(7, '89-103', 'actinide')}` +
+    draw(ELEMENTS.filter((e) => !isCurrent(e))) +
+    `</g></svg>${characters}${draw(ELEMENTS.filter(isCurrent))}` +
+    `<svg class="cuts" ${viewBox} fill="none" aria-hidden="true"><g clip-path="url(#round)"><path d="${cuts}" stroke="#fff" stroke-opacity=".22" stroke-width="2" transform="translate(1.6 1.6)"/><path d="${cuts}" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g></svg></div>`
   );
 }

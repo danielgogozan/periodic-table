@@ -64,7 +64,7 @@ p {
 
 /* The puzzle */
 .poster {
-  display: block;
+  position: relative;
   width: 100%;
   font-family: inherit;
   /* The same corners as the drawing inside: 54 of 1940 by 1160. */
@@ -86,19 +86,27 @@ svg text[font-weight='900'],
   text-anchor: middle;
 }
 
-.cuts {
+.poster > svg {
+  position: absolute;
+  overflow: visible;
+}
+
+.poster > .table {
+  position: static;
+  display: block;
+  width: 100%;
+}
+
+.poster > .cuts {
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
 .tile {
   cursor: pointer;
   outline: none;
-}
-
-.tile.current .tile-face {
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: scale(1.12);
 }
 
 .tile:hover .tile-face,
@@ -112,8 +120,15 @@ svg text[font-weight='900'],
   stroke-width: 5;
 }
 
-.weekly-character {
+.weekly-character,
+.weekly-thing {
   cursor: pointer;
+}
+
+.weekly-character {
+  outline: none;
+  /* The feet, so the figure sways from the ground up. */
+  transform-origin: 50% 91.8%;
 }
 
 .weekly-character:hover,
@@ -726,10 +741,14 @@ dialog footer p {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tile.current .tile-face {
+  .tile.current {
     animation: bounce 1.6s ease-in-out infinite;
+    will-change: transform;
   }
-  .weekly-character .figure,
+  .weekly-character {
+    animation: sway 2.8s ease-in-out infinite;
+    will-change: transform;
+  }
   .spot:hover .figure {
     transform-origin: 0 92px;
     animation: sway 2.8s ease-in-out infinite;
@@ -772,7 +791,7 @@ dialog footer p {
   to { opacity: 0.6; transform: perspective(1500px) rotateX(16deg) scale(0.92); }
 }
 @keyframes bounce {
-  50% { transform: translateY(-5px) scale(1.17) rotate(2deg); }
+  50% { transform: translateY(-6%) scale(1.045) rotate(2deg); }
 }
 @keyframes sway {
   0%, 100% { transform: rotate(-2deg); }

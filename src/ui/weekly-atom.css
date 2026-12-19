@@ -101,28 +101,25 @@
     visibility: hidden;
   }
 
-  .weekly-atom-heading,
-  .weekly-atom-select {
-    opacity: var(--atom-heading-opacity, 1);
+  .weekly-atom-heading {
+    will-change: opacity;
   }
 
   .weekly-atom-model {
-    translate: var(--atom-scroll-x, 0) var(--atom-scroll-y, 0);
-    scale: var(--atom-scroll-scale, 1);
-    opacity: var(--atom-scroll-opacity, 1);
+    will-change: transform, opacity;
   }
 
   .weekly-atom-trigger {
     transition: transform 170ms ease-out;
   }
 
-  .tile.current.atom-landed .tile-face {
+  .tile.current.atom-landed {
     animation: atom-arrival 540ms ease-out;
   }
 }
 
 @keyframes atom-arrival {
-  32% { transform: scale(1.23); filter: brightness(1.45); }
+  32% { transform: scale(1.1); filter: brightness(1.45); }
 }
 
 @media (prefers-reduced-motion: reduce) {
