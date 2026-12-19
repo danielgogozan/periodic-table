@@ -1,5 +1,4 @@
 import type { Pupil } from '../data/team';
-import { TEAM_FILE } from './class';
 import { seat } from './room';
 
 const HOME = import.meta.env.BASE_URL;
@@ -42,7 +41,7 @@ const goHome = () => location.assign(HOME);
 /** /admin: only the classroom, where a tap on somebody removes them. */
 export async function admin(root: HTMLElement): Promise<void> {
   if (!import.meta.env.DEV) {
-    return bar(root, `This copy of the page cannot change the class. <a href="${TEAM_FILE}">Edit the team list on GitHub</a> instead.`, 'Back', goHome);
+    return bar(root, 'To remove someone, delete their row in the Google Sheet with the class list.', 'Back', goHome);
   }
 
   const unlock = () => {

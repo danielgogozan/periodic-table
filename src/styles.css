@@ -676,6 +676,14 @@ dialog footer p {
   margin-top: 0;
 }
 
+.waiting {
+  display: grid;
+  place-items: center;
+  min-height: min(60vw, 80vh);
+  color: #b5b0c6;
+  font-size: 24px;
+}
+
 .bar {
   display: flex;
   justify-content: space-between;

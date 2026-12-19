@@ -2,7 +2,7 @@ import '@fontsource/londrina-solid/latin-400.css';
 import '@fontsource/londrina-solid/latin-900.css';
 import './styles.css';
 import config from './config/schedule.json';
-import team from './config/team.json';
+import { loadClass } from './data/class-list';
 import { DEMO_CLASS } from './data/demo';
 import { PICKER_LOOKS, type Pupil, problemWith } from './data/team';
 import { localIso, planWeeks, statusOn, toDay, toIso } from './lib/schedule';
@@ -40,28 +40,35 @@ document.body.classList.toggle('admin', isAdmin);
 const localTeams = import.meta.env.DEV
   ? import.meta.glob<Pupil[]>('./config/team.local.json', { eager: true, import: 'default' })
   : {};
-const savedTeam = localTeams['./config/team.local.json'] ?? team;
-// ?class=demo fills the room, to see what a full class looks like.
-const roster: Pupil[] = isDemo ? DEMO_CLASS : !isAdmin && params.get('class') === 'demo'
-  ? PICKER_LOOKS.map((look) => ({ name: look[0]!.toUpperCase() + look.slice(1), look }))
-  : savedTeam;
-const people = roster.filter((p) => {
-  const problem = problemWith(p);
-  if (problem) console.warn(`src/config/team.json: ${problem}`);
-  return !problem;
-});
 const board = document.querySelector<HTMLElement>('#app')!;
 board.innerHTML = poster(status);
 document.querySelector('#shelves')!.innerHTML = shelves(status);
 const classroom = document.querySelector<HTMLElement>('#class')!;
 const lectureAtom = status.current[0] ?? status.next[0];
 const canRemove = isAdmin && import.meta.env.DEV;
-classSection(classroom, people, status.current, lectureAtom, {
-  allowJoin: !isDemo,
-  onTap: canRemove ? (person, desk) => askToRemove(classroom, person, desk) : undefined,
-});
-if (isAdmin) void admin(classroom);
-else lab(document.querySelector<HTMLElement>('#lab')!, status, config);
+
+function showClass(roster: Pupil[]): void {
+  const people = roster.filter((p) => {
+    const problem = problemWith(p);
+    if (problem) console.warn(`Class list: ${problem}`);
+    return !problem;
+  });
+  classSection(classroom, people, status.current, lectureAtom, {
+    allowJoin: !isDemo,
+    onTap: canRemove ? (person, desk) => askToRemove(classroom, person, desk) : undefined,
+  });
+  if (isAdmin) void admin(classroom);
+}
+
+if (isDemo) showClass(DEMO_CLASS);
+// ?class=demo fills the room, to see what a full class looks like.
+else if (!isAdmin && params.get('class') === 'demo') showClass(PICKER_LOOKS.map((look) => ({ name: look[0]!.toUpperCase() + look.slice(1), look })));
+else if (import.meta.env.DEV) showClass(localTeams['./config/team.local.json'] ?? []);
+else {
+  classroom.innerHTML = '<p class="waiting" role="status">The class is walking in…</p>';
+  void loadClass().then(showClass);
+}
+if (!isAdmin) lab(document.querySelector<HTMLElement>('#lab')!, status, config);
 details();
 
 // On a phone the table is wider than the screen, so open it on this week's text.

@@ -1,14 +1,21 @@
 import { drawAtom } from '../art/atom';
 import { portrait } from '../art/classics';
+import { joinClass } from '../data/class-list';
 import { element } from '../data/elements';
 import { HAIRS, hasHair, hasSkin, LOOK_GROUPS, NAME_LIMIT, PICKER_LOOKS, type PickerLook, type Pupil, problemWith, SHIRTS, SKINS } from '../data/team';
-import { isCodeNow } from '../lib/code';
 import { animateClass, classThought } from './class-life';
 import { room, seat, updateClock } from './room';
 import './room.css';
 
-/** Where the team list lives online. Only people with access to the repository can change it. */
-export const TEAM_FILE = 'https://github.com/danielgogozan/periodic-table/edit/main/src/config/team.json';
+/** On your own computer the dev server writes the list to a file. Returns what went wrong, or null when it worked. */
+async function saveLocally(person: Pupil, code: string): Promise<string | null> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}__team`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...person, code }) });
+    return response.ok ? null : await response.text();
+  } catch {
+    return 'The server does not answer. Is it still running?';
+  }
+}
 
 const pick = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]!;
 
@@ -294,8 +301,8 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
     choose('skin', Object.keys(SKINS));
     choose('hair', Object.keys(HAIRS));
     choose('shirt', Object.keys(SHIRTS));
-    submit.textContent = import.meta.env.DEV ? 'Save to the class' : 'Copy my details';
-    note.textContent = import.meta.env.DEV ? 'Saves to the local roster on this machine.' : 'Copy your details and send them to whoever runs this page.';
+    submit.textContent = 'Join the class';
+    note.textContent = import.meta.env.DEV ? 'Saves to the local roster on this machine.' : 'Everybody who opens the page will see you.';
     code.parentElement!.hidden = root.classList.contains('unlocked'); // the admin has shown a password already
     refresh();
     dialog.showModal();
@@ -318,25 +325,17 @@ export function classSection(root: HTMLElement, people: Pupil[], guests: number[
       fields.querySelector<HTMLInputElement>('input[name="name"]')!.focus();
       return;
     }
-    const wrongCode = (words: string) => {
-      note.textContent = words;
+    submit.disabled = true;
+    note.textContent = 'Saving…';
+    const refused = import.meta.env.DEV ? await saveLocally(person, code.value) : await joinClass(person, code.value);
+    submit.disabled = false;
+    if (refused) {
+      note.textContent = refused;
       code.select();
-    };
-    if (import.meta.env.DEV) {
-      // On your own computer the dev server writes the file, and the page reloads by itself.
-      const response = await fetch(`${import.meta.env.BASE_URL}__team`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...person, code: code.value }) });
-      if (response.ok) dialog.close();
-      else if (response.status === 401) wrongCode(await response.text());
-      else note.textContent = await response.text();
       return;
     }
-    if (!isCodeNow(code.value)) return wrongCode('That is not the password.');
-    const details = JSON.stringify(person);
-    try {
-      await navigator.clipboard.writeText(details);
-      note.innerHTML = `Copied. Send it to whoever runs this page. Is that you? <a href="${TEAM_FILE}" target="_blank" rel="noopener noreferrer">Paste it into the team list</a>.`;
-    } catch {
-      note.textContent = `Copy this and send it to whoever runs the page: ${details}`;
-    }
+    dialog.close();
+    // The dev server reloads the page by itself.
+    if (!import.meta.env.DEV) location.reload();
   });
 }
