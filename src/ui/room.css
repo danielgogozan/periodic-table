@@ -1,0 +1,666 @@
+/* The hall uses the same night sky, puzzle cuts and type as the poster. */
+.room {
+  position: relative;
+  overflow: hidden;
+  border-radius: 30px;
+  background: #100d1b;
+  box-shadow: 0 0 0 2px #ffffff30, 0 0 60px #7a52e63d;
+  user-select: none;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.admin) #class {
+      view-timeline-name: --lecture-arrival;
+    }
+
+    body:not(.admin) #class .room {
+      transform-origin: center top;
+      animation: lecture-arrival cubic-bezier(.22, .61, .36, 1) backwards;
+      animation-timeline: --lecture-arrival;
+      animation-range: entry 0% entry min(32svh, 240px);
+    }
+
+    body:not(.admin) #class .room:focus-within {
+      animation: none;
+    }
+  }
+}
+
+@keyframes lecture-arrival {
+  from {
+    opacity: .2;
+    transform: perspective(1300px) translateY(64px) rotateX(-12deg) scale(.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.scene, .room .space, .paneling, .tiers, .seams {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.room .space {
+  perspective: 1800px;
+  perspective-origin: center 250px;
+}
+
+.paneling, .mini {
+  background:
+    radial-gradient(circle, #fff 1px, transparent 2px) 15px 3px / 127px 121px,
+    radial-gradient(circle, #ffffffa6 1.5px, transparent 2px) 42px 38px / 83px 91px,
+    radial-gradient(ellipse at 50% 80%, #463075, transparent 78%), #0b0910;
+}
+
+.paneling {
+  inset: -10px -36px auto;
+  height: 440px;
+  transform-origin: center;
+  transform: rotateY(var(--turn, 0deg)) rotateX(var(--tilt, 0deg));
+  transition: transform 0.4s ease-out;
+}
+
+.seams {
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.clock, .speaker {
+  position: absolute;
+  top: 128px;
+  filter: drop-shadow(0 7px #09061280);
+}
+
+.clock {
+  width: 102px;
+  left: 9%;
+  rotate: -6deg;
+}
+
+.speaker {
+  right: 10%;
+  width: 80px;
+  height: 116px;
+  border: 6px solid #a98be6;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 50% 22%, #b4dcff 5px, #4a4272 6px 13px, #15121f 14px 17px, transparent 18px),
+    radial-gradient(circle at 50% 68%, #ffd83a 9px, #4a4272 10px 20px, #15121f 21px 26px, transparent 27px),
+    #292443;
+  rotate: 5deg;
+}
+
+.board {
+  position: absolute;
+  top: 51px;
+  left: 50%;
+  width: 900px;
+  height: 260px;
+  transform: translateX(-50%);
+  padding: 9px;
+  border-radius: 22px;
+  background: #a98be6;
+  box-shadow: 0 8px #614197, 0 15px #100a1d80;
+}
+
+.slate {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  align-items: center;
+  justify-items: center;
+  background: #19152d;
+  border-radius: 15px;
+  color: #fff;
+  text-align: center;
+  box-shadow: inset 0 5px #09061280;
+}
+
+.lecture h2 {
+  font-size: 80px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.lecture svg {
+  display: block;
+  width: 84%;
+  max-width: 330px;
+  margin: 4px auto 12px;
+  color: #ffd83a;
+}
+
+.lecture p {
+  text-wrap: balance;
+  font-size: 27px;
+  line-height: 1.15;
+  color: #ddd6f6;
+}
+
+.lecture-tiles {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.lecture-tiles button,
+.lecture-atom {
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  width: 100%;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lecture-tiles svg,
+.lecture-atom svg {
+  display: block;
+  width: 100%;
+  max-height: 227px;
+  overflow: visible;
+}
+
+.lecture-tiles [data-n="2"] text {
+  text-anchor: middle;
+}
+
+.lecture-tiles button:hover, .lecture-tiles button.linked,
+.lecture-atom:hover, .lecture-atom.linked {
+  filter: drop-shadow(0 0 8px #ffffff70);
+}
+
+.lecture-atom {
+  width: 92%;
+}
+
+.chalk-tray {
+  position: absolute;
+  inset: auto -10px -5px;
+  height: 14px;
+  border-radius: 7px;
+  background: #cbb6ff;
+  box-shadow: 0 7px #7450bb;
+}
+
+.chalk-tray::before, .chalk-tray::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  right: 12%;
+  width: 64px;
+  height: 15px;
+  border-radius: 5px 5px 0 0;
+  border-bottom: 5px solid #32639c;
+  background: #78bcf4;
+}
+
+.chalk-tray::after {
+  right: 25%;
+  width: 28px;
+  height: 8px;
+  border: none;
+  background: #fff;
+  box-shadow: -35px 0 #ffd83a;
+}
+
+.small .board {
+  width: 572px;
+}
+
+.small .slate {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr);
+}
+
+.small .lecture h2 {
+  font-size: 53px;
+}
+
+.small .chalk-tray::after {
+  right: 28%;
+}
+
+/* Long shared benches with the same light top edge and dark lip as the shelves. */
+.tiers {
+  top: 400px;
+  background: repeating-linear-gradient(to top, #100d1b 0 10px, #231d3b 10px 36px, #17132a 36px var(--tier));
+  pointer-events: none;
+}
+
+.bench, .mini .space {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  position: absolute;
+  height: 224px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bench::before, .mini .space::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 76px;
+  border-radius: 11px;
+  background: linear-gradient(#a98be6 0 12px, #6142a0 12px 66px, #352161 66px);
+  box-shadow: 0 9px #0b091080;
+  z-index: 1;
+}
+
+.seat {
+  position: relative;
+  height: 100%;
+  width: 246px;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.chair, .person, .arms, .front {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.chair {
+  bottom: 58px;
+  height: 116px;
+  width: 148px;
+  background: #342d53;
+  border-radius: 28px 28px 0 0;
+  border: 6px solid #514572;
+  box-shadow: 0 0 0 5px #100d1b;
+}
+
+.person {
+  bottom: 64px;
+  width: 170px;
+}
+
+.person.classic {
+  bottom: 67px;
+  width: 144px;
+}
+
+.arms {
+  bottom: 69px;
+  width: 206.4px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.seat svg {
+  display: block;
+  width: 100%;
+  transform-origin: center bottom;
+}
+
+.front {
+  display: grid;
+  place-items: center;
+  bottom: 10px;
+  height: 54px;
+  width: 100%;
+  z-index: 2;
+}
+
+.front span {
+  padding: 2px 16px 3px;
+  max-width: 96%;
+  line-height: 1.13;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #15121f;
+  background: var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 4px #26135c;
+}
+
+.free .person {
+  display: grid;
+  place-items: center;
+  height: 114px;
+}
+
+.free .person span {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  color: #15121f;
+  background: #ffd83a;
+  border-radius: 50%;
+  box-shadow: 0 6px #a35d08;
+  font: 900 48px/1 system-ui, sans-serif;
+}
+
+.hit {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.seat:is(:hover, :focus-within) .front span {
+  outline: 3px solid white;
+}
+
+.room :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .seat:is(:hover, :focus-within) .person:not(.classic) svg,
+  .lecture-tiles .figure {
+    transform-origin: center bottom;
+    transform-box: fill-box;
+    animation: sway 2.8s ease-in-out infinite;
+  }
+  .lecture-tiles .wave {
+    transform-box: fill-box;
+    transform-origin: 0 100%;
+    animation: wave 0.9s ease-in-out infinite alternate;
+  }
+  .free .person span {
+    transition: scale 0.18s;
+  }
+  .free:is(:hover, :focus-within) .person span {
+    scale: 1.1;
+  }
+}
+
+.mini {
+  position: relative;
+  height: 240px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border-radius: 15px;
+}
+
+.mini .space {
+  width: 100%;
+  bottom: 0;
+}
+
+/* Reserve space for skin and hair controls when a character does not use them. */
+.preview fieldset[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+/* Keep the selected character in view while browsing the long, single-column picker. */
+@media (max-width: 760px) {
+  .preview {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 0 12px;
+    align-items: center;
+    background: #19152d;
+    padding: 8px 0 12px;
+  }
+  .preview .mini {
+    height: 118px;
+    margin: 0;
+  }
+  .preview .mini .space {
+    width: 220px;
+    transform-origin: center bottom;
+    transform: translateX(-50%) scale(0.5);
+  }
+  .preview fieldset,
+  .preview fieldset[hidden] {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .preview legend {
+    float: left;
+    width: 48px;
+  }
+  .preview .swatches span {
+    width: 21px;
+    height: 21px;
+  }
+  .preview .swatches {
+    margin: 0;
+    gap: 7px;
+  }
+  .pick label {
+    scroll-margin-top: 245px;
+  }
+}
+
+@media (max-width: 760px) and (min-height: 580px) {
+  .preview {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+}
+
+.small .clock {
+  width: 76px;
+  left: 43px;
+  top: 22px;
+  z-index: 1;
+}
+
+.room .arms svg {
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .room .head {
+    transform-origin: 0 18px;
+    transition: transform .6s ease-in-out;
+  }
+  .seat[data-action="left"] .head {
+    transform: translateX(-6px) rotate(-12deg) skewY(4deg);
+  }
+  .seat[data-action="right"] .head {
+    transform: translateX(6px) rotate(12deg) skewY(-4deg);
+  }
+  .room .eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform .18s ease-out;
+  }
+  .seat[data-action="nap"] .eyes {
+    transform: scale(1.15, .2);
+    transition-delay: .35s;
+  }
+  .seat[data-action="nap"] .head {
+    transform: translateY(11px) rotate(24deg) scaleY(.88);
+    transition-duration: 1.4s;
+  }
+  .seat[data-action="nap"] .person::after {
+    content: 'z Z';
+    position: absolute;
+    top: 4px;
+    right: -4px;
+    font-size: 24px;
+    color: #d3c4ff;
+    text-shadow: 0 2px #19152d;
+    animation: doze 2.2s ease-out infinite;
+  }
+  .watch-arm {
+    transform-origin: -32px 44px;
+    transition: transform .55s ease;
+  }
+  [data-action="watch"] .watch-arm {
+    transform: translateY(-6px) rotate(-44deg);
+  }
+  [data-action="watch"] .watch-face {
+    fill: #b7ff51;
+    filter: drop-shadow(0 0 4px #a6d026);
+  }
+  [data-action="watch"] .head {
+    transform: translate(-4px, 5px) rotate(-15deg);
+  }
+  .coffee {
+    transform-origin: 57px 60px;
+    transition: transform .8s ease-in-out;
+  }
+  .forearm {
+    transition: d .8s ease-in-out;
+  }
+  [data-action="sip"] .coffee {
+    transform: translate(-42px, -34px) rotate(-26deg);
+  }
+  [data-action="sip"] .forearm {
+    d: path('M36 60L10 31');
+  }
+  @supports not (d: path('M0 0L1 1')) {
+    [data-action="sip"] .forearm {
+      transform-origin: 36px 60px;
+      transform: rotate(-141deg) scaleX(2.95);
+    }
+  }
+  [data-action="sip"] .head {
+    transform: translate(3px, 3px) rotate(8deg);
+  }
+}
+
+@keyframes doze {
+  from { opacity: 0; transform: translate(-10px, 16px) scale(.6); }
+  40% { opacity: 1; }
+  to { opacity: 0; transform: translate(6px, -10px) scale(1.15); }
+}
+
+.slate.no-guest .lecture {
+  grid-column: 1 / -1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .room.is-active .seat:not(.free) .person > svg {
+    animation: seated-breath var(--idle-duration) ease-in-out var(--idle-delay) infinite;
+  }
+
+  .room.is-active .seat:not([data-action="nap"]) .eyes {
+    animation: seated-blink var(--blink-duration) linear var(--idle-delay) infinite;
+  }
+
+  .room [data-action="nod"] .person {
+    animation: seated-nod 1.8s ease-in-out;
+  }
+
+  .room [data-action="shift"] .person {
+    animation: seated-shift 2s ease-in-out;
+  }
+}
+
+@keyframes seated-breath {
+  0%, 100% { transform: rotate(-1.3deg); }
+  50% { transform: rotate(1.3deg) scaleY(1.025); }
+}
+
+@keyframes seated-blink {
+  0%, 90%, 96%, 100% { scale: 1; }
+  93% { scale: 1 .12; }
+}
+
+@keyframes seated-nod {
+  0%, 40%, 75%, 100% { translate: 0 0; rotate: 0deg; }
+  22%, 58% { translate: 0 6px; rotate: 3deg; }
+}
+
+@keyframes seated-shift {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  40%, 65% { translate: 8px -4px; rotate: 5deg; }
+}
+
+.thought {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(255px, 100% - 20px);
+  padding: 10px 16px;
+  z-index: 1;
+  border-radius: 20px;
+  background: #e8defc;
+  color: #1b1727;
+  font-size: clamp(17px, 1.7vw, 22px);
+  line-height: 1.18;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 0 0 0 2px #ad94e8, 0 5px 16px #0f0b1c66;
+  pointer-events: none;
+}
+
+.thought.tapped {
+  padding-inline-end: 40px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.thought button {
+  position: absolute;
+  inset: 3px 3px auto auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #d7c6f4;
+  color: #1b1727;
+  font: 20px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.room .thought button:focus-visible {
+  outline: 2px solid #6142a0;
+  outline-offset: -2px;
+}
+
+.thought::after {
+  content: '';
+  position: absolute;
+  left: clamp(12px, var(--tail) - 5px, 100% - 24px);
+  top: calc(100% + 4px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e8defc;
+  box-shadow: 4px 11px 0 -2px #e8defc;
+}
+
+.thought.below {
+  bottom: auto;
+}
+
+.thought.below::after {
+  top: auto;
+  bottom: calc(100% + 4px);
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .thought {
+    animation: thought-appear 4.8s ease-in-out both;
+  }
+}
+
+@keyframes thought-appear {
+  0% { opacity: 0; translate: 0 6px; }
+  8%, 89% { opacity: 1; translate: 0 0; }
+  100% { opacity: 0; translate: 0 -5px; }
+}

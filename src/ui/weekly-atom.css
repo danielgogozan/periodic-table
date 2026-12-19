@@ -1,0 +1,136 @@
+#weekly-atom:not([hidden]) {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  margin: 0 auto clamp(12px, 2vw, 26px);
+  padding: clamp(18px, 4vw, 50px) 0 0;
+  color: #fff;
+  text-align: center;
+}
+
+.weekly-atom-label {
+  color: var(--atom-accent);
+  font-size: clamp(15px, 1.55vw, 21px);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+#weekly-atom-title {
+  margin: 6px 0 8px;
+  font-size: clamp(44px, 6.2vw, 86px);
+  font-weight: 900;
+  line-height: .96;
+  overflow-wrap: anywhere;
+}
+
+.weekly-atom-count {
+  color: #d7ceef;
+  font-size: clamp(17px, 1.8vw, 24px);
+}
+
+.weekly-atom-model {
+  width: min(100%, 900px);
+  perspective: 950px;
+}
+
+.weekly-atom-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 30%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.weekly-atom-trigger:focus-visible {
+  outline: 2px solid var(--atom-accent);
+  outline-offset: -2px;
+}
+
+.weekly-atom-trigger svg {
+  display: block;
+  width: 100%;
+  max-height: min(60svh, 550px);
+  overflow: visible;
+  font-family: 'Londrina Solid', sans-serif;
+}
+
+.weekly-atom-select {
+  color: #d7ceef;
+}
+
+.weekly-atom-select select {
+  margin-left: 8px;
+  padding: 5px 8px;
+  border: 1px solid #675a91;
+  border-radius: 6px;
+  background: #19152d;
+  color: #fff;
+  font: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .atom-and-puzzle {
+    isolation: isolate;
+  }
+
+  #weekly-atom:not(.completed) {
+    position: sticky;
+    top: 0;
+  }
+
+  .atom-and-puzzle #app {
+    position: relative;
+    z-index: 1;
+  }
+
+  #weekly-atom.is-docking {
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .is-docking .weekly-atom-trigger {
+    outline: none;
+    transform: none !important;
+  }
+
+  .is-docked .weekly-atom-model {
+    visibility: hidden;
+  }
+
+  .weekly-atom-heading,
+  .weekly-atom-select {
+    opacity: var(--atom-heading-opacity, 1);
+  }
+
+  .weekly-atom-model {
+    translate: var(--atom-scroll-x, 0) var(--atom-scroll-y, 0);
+    scale: var(--atom-scroll-scale, 1);
+    opacity: var(--atom-scroll-opacity, 1);
+  }
+
+  .weekly-atom-trigger {
+    transition: transform 170ms ease-out;
+  }
+
+  .tile.current.atom-landed .tile-face {
+    animation: atom-arrival 540ms ease-out;
+  }
+}
+
+@keyframes atom-arrival {
+  32% { transform: scale(1.23); filter: brightness(1.45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weekly-atom-trigger {
+    transform: none !important;
+  }
+}
+
+#weekly-atom.completed {
+  padding: clamp(32px, 6vw, 84px) 12px clamp(22px, 4vw, 48px);
+}
