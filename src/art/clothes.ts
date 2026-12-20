@@ -161,7 +161,7 @@ const COAT = '#f2f4fa';
 const labCoat = ({ shirt }: Wearer): Clothes => ({
   body:
     torso(COAT) + fill('M-14 24H14L1 74H-1Z', shirt) + lapels('#ffffff') + line('M-20 41L-25 45L-3 75M20 41L25 45L3 75', '#b9bfd2', 1.5) +
-    line('M15 59H29', '#b9bfd2', 2) + line('M19 58V51', '#3b74c9', 2.6) + line('M24 58V49', '#d93a4e', 2.6),
+    line('M15 59H29', '#b9bfd2', 2),
   front: shirtCollar(light(shirt)) + tie(deep(shirt)),
   sleeve: '#e6e9f2',
 });
