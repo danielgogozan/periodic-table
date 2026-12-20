@@ -290,7 +290,7 @@ export function classSection(root: HTMLElement, people: Pupil[], topics: number[
     choose('hair', Object.keys(HAIRS));
     choose('shirt', Object.keys(SHIRTS));
     submit.textContent = 'Join the class';
-    note.textContent = import.meta.env.DEV ? 'Saves to the local roster on this machine.' : 'Everybody who opens the page will see you.';
+    note.textContent = import.meta.env.DEV ? 'Saves to the local roster on this machine. No password needed here.' : 'Everybody who opens the page will see you.';
     refresh();
     dialog.showModal();
     dialog.scrollTop = 0;

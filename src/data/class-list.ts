@@ -2,7 +2,7 @@ import list from '../config/class-list.json';
 import team from '../config/team.json';
 import type { Pupil } from './team';
 
-/** The public page keeps its class in a Google Sheet. See dev/sheet.gs. */
+/** The public page keeps its class in a Google Sheet. A script there checks the password. */
 const LAST_SEEN = 'class-list';
 
 /** Everybody in the class. Without a connection, the class as this browser last saw it. */

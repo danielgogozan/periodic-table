@@ -1,6 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { problemWith, type Pupil } from '../src/data/team.ts';
-import { isCodeNow } from '../src/lib/code.ts';
 
 export interface Question {
   method: string;
@@ -15,8 +14,8 @@ export interface Answer {
 
 const say = (status: number, words: string): Answer => ({ status, words });
 
-/** Looks after the local team list. Joining needs the code of the minute. */
-export function desk(file: string, now = () => new Date()) {
+/** Looks after the local team list. Only the public page checks the password. */
+export function desk(file: string) {
   let queue: Promise<unknown> = Promise.resolve();
 
   /** Adds one person at a time. */
@@ -36,8 +35,7 @@ export function desk(file: string, now = () => new Date()) {
     // Other websites cannot send this content type here without asking first.
     if (type !== 'application/json') return say(415, 'Send JSON.');
     try {
-      const { code, name, look, color, skin, hair, shirt } = JSON.parse(body) as Pupil & { code?: string };
-      if (!isCodeNow(String(code ?? ''), now())) return say(401, 'That is not the password.');
+      const { name, look, color, skin, hair, shirt } = JSON.parse(body) as Pupil;
       const person: Pupil = { name, look, color, skin, hair, shirt };
       const problem = problemWith(person);
       return problem ? say(400, problem) : await add(person);
