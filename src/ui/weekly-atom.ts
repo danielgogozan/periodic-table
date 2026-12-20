@@ -2,7 +2,7 @@ import { drawAtom } from '../art/atom';
 import { PAINT } from '../art/palette';
 import { element } from '../data/elements';
 import type { Status } from '../lib/schedule';
-import { coast, turnable, unturned } from './turn';
+import { settle, turnable, unturned } from './turn';
 import './weekly-atom.css';
 
 const LABEL = {
@@ -154,7 +154,7 @@ export function atomOfTheWeek(root: HTMLElement, status: Status, puzzle: HTMLEle
     if (progress !== goal || progress > 0) fly(Math.abs(goal - next) < 0.002 ? goal : next);
     if (inView && progress < 1) {
       time += passed / 1000;
-      coast(turn, passed / 1000);
+      settle(turn, passed / 1000);
       draw(time, turn);
     }
     updateMotion();
@@ -176,8 +176,12 @@ export function atomOfTheWeek(root: HTMLElement, status: Status, puzzle: HTMLEle
   }
 
   show(first);
-  // Without motion, the atom is only drawn when someone turns it.
-  turnable(trigger, svg, turn, () => { if (frame === undefined) draw(time, turn); });
+  // Without motion, the atom is only drawn when someone turns it, and goes back at once.
+  turnable(trigger, svg, turn, () => {
+    if (frame !== undefined) return;
+    if (!turn.held) Object.assign(turn, unturned());
+    draw(time, turn);
+  });
   updateLayout();
   root.querySelector('select')?.addEventListener('change', (event) => {
     show(Number((event.currentTarget as HTMLSelectElement).value));

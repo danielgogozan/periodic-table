@@ -1,6 +1,7 @@
 import { ELECTRON_SHELLS } from '../data/electron-shells';
 import type { Element } from '../data/elements';
-import { mix, PAINT } from './palette';
+import { type Direction, fillPath, linePath, printed, RADIUS, RINGS, turned } from './ball';
+import { mix, NIGHT, PAINT } from './palette';
 import type { Pose } from './specimen';
 
 const TURN = 2 * Math.PI;
@@ -14,15 +15,7 @@ interface Point {
   scale: number;
 }
 
-type Direction = [x: number, y: number, z: number];
-
 const UNTURNED: Pose = { yaw: 0, pitch: 0 };
-
-function turned([x, y, z]: Direction, { yaw, pitch }: Pose): Direction {
-  const side = x * Math.cos(yaw) + z * Math.sin(yaw);
-  const deep = z * Math.cos(yaw) - x * Math.sin(yaw);
-  return [side, y * Math.cos(pitch) + deep * Math.sin(pitch), deep * Math.cos(pitch) - y * Math.sin(pitch)];
-}
 
 /** A tilted circle around the nucleus. Two directions in space describe it, and turning the atom turns both. */
 export function orbit(radius: number, tilt: number, roll: number) {
@@ -53,6 +46,9 @@ export function orbit(radius: number, tilt: number, roll: number) {
 
 type Orbit = ReturnType<typeof orbit>;
 
+/** The nucleus sways a little from side to side, so its symbol stays in front. */
+const sway = (seconds: number) => 0.32 * Math.sin(0.8 * seconds);
+
 function arc(ring: Orbit, start: number): string {
   return Array.from({ length: 41 }, (_, i) => {
     const { x, y } = ring.at(start + i * Math.PI / 40);
@@ -60,7 +56,7 @@ function arc(ring: Orbit, start: number): string {
   }).join(' ');
 }
 
-/** The electrons always move, passing behind and in front of the nucleus. The rings only change when someone turns the atom. */
+/** The electrons always move, passing behind and in front of the nucleus, which sways slowly. The rings only change when someone turns the atom. */
 export function drawAtom(svg: SVGSVGElement, element: Element): (seconds: number, pose?: Pose) => void {
   const id = `atom-${nextAtomId++}`;
   svg.setAttribute('viewBox', element.number <= 2 ? '-237 -138 474 276' : '-237 -207 474 414');
@@ -90,9 +86,11 @@ export function drawAtom(svg: SVGSVGElement, element: Element): (seconds: number
     <g fill="none" data-rings-back>${orbits.map(({ color }) => `<path stroke="${color}" stroke-width="1.25" opacity=".34"/>`).join('')}</g>
     <g data-back></g>
     <circle cy="4" r="59" fill="#130e22"/>
-    <circle r="57" fill="url(#${id}-core)" stroke="${paint.light}" stroke-width="1.4"/>
+    <circle r="${RADIUS}" fill="url(#${id}-core)" stroke="${paint.light}" stroke-width="1.4"/>
+    <path data-disc fill="${paint.light}" opacity=".35"/>
+    <path data-engraved fill="none" stroke="${paint.light}" stroke-width="1.3" opacity=".6"/>
+    <path data-symbol fill="${NIGHT}"/>
     <path d="M-43-23A49 49 0 0 1-12-47" fill="none" stroke="#fff" opacity=".54" stroke-width="3.5" stroke-linecap="round"/>
-    <text y="20" text-anchor="middle" fill="#15121f" font-size="${element.symbol.length === 1 ? 65 : 56}" font-weight="800">${element.symbol}</text>
     <g fill="none" data-rings-front>${orbits.map(({ color }) =>
       `<g stroke="${color}"><path stroke-width="7" opacity=".11"/><path stroke-width="1.7" opacity=".8"/></g>`).join('')}</g>
     <g data-front></g></g>`;
@@ -100,6 +98,10 @@ export function drawAtom(svg: SVGSVGElement, element: Element): (seconds: number
   const back = svg.querySelector('[data-back]')!;
   const front = svg.querySelector('[data-front]')!;
   const fit = svg.querySelector('[data-fit]')!;
+  const disc = svg.querySelector('[data-disc]')!;
+  const engraved = svg.querySelector('[data-engraved]')!;
+  const symbol = svg.querySelector('[data-symbol]')!;
+  const letters = printed(element.symbol);
   const backRings = svg.querySelectorAll('[data-rings-back] path');
   const frontRings = svg.querySelectorAll('[data-rings-front] g');
   const size = element.number <= 2 ? 11 : element.number <= 18 ? 7 : 4;
@@ -128,6 +130,10 @@ export function drawAtom(svg: SVGSVGElement, element: Element): (seconds: number
       const zoom = Math.min(1, room / Math.max(...orbits.map(({ ring }) => ring.reach())));
       fit.setAttribute('transform', `scale(${zoom.toFixed(3)})`);
     }
+    const facing = { yaw: pose.yaw + sway(seconds), pitch: pose.pitch };
+    disc.setAttribute('d', fillPath(RINGS.slice(0, 1), facing));
+    engraved.setAttribute('d', linePath(RINGS, facing));
+    symbol.setAttribute('d', fillPath(letters, facing));
     for (const { dot, ring, speed, phase } of electrons) {
       const { x, y, z, scale } = ring.at(phase + seconds * speed);
       dot.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(3)})`);

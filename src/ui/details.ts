@@ -3,7 +3,7 @@ import { PAINT } from '../art/palette';
 import { element } from '../data/elements';
 import { elementCard } from './card';
 import { showSamples } from './samples';
-import { coast, turnable, unturned } from './turn';
+import { settle, turnable, unturned } from './turn';
 
 /** Opens the card for anything on the page that carries data-n. */
 export function details(): void {
@@ -54,11 +54,15 @@ export function details(): void {
     let time = 0;
     draw = (passed) => {
       time += passed;
-      coast(turn, passed);
+      settle(turn, passed);
       paint(time, turn);
     };
-    // Without motion, the atom is only drawn when someone turns it.
-    turnable(atom.closest<HTMLElement>('[data-turn]')!, atom, turn, () => { if (frame === undefined) draw?.(0); });
+    // Without motion, the atom is only drawn when someone turns it, and goes back at once.
+    turnable(atom.closest<HTMLElement>('[data-turn]')!, atom, turn, () => {
+      if (frame !== undefined) return;
+      if (!turn.held) Object.assign(turn, unturned());
+      draw?.(0);
+    });
     // Crop to the widest orbit, so the atom fills its stage.
     atom.setAttribute('viewBox', '-196 -196 392 392');
     draw(0);

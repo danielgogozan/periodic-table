@@ -31,14 +31,19 @@ export function turnable(holder: HTMLElement, body: Element, turn: Turn, changed
   grips.set(holder, { holder, body, turn, changed });
 }
 
-/** After a throw, something without a motion of its own slows down and stays as it is. */
-export function coast(turn: Turn, seconds: number): void {
+const CIRCLE = 2 * Math.PI;
+/** A soft spring that does not bounce. */
+const PULL = 5;
+const BRAKE = 2 * Math.sqrt(PULL);
+
+/** After someone lets go, it glides back to how it was at the start, the shortest way round. */
+export function settle(turn: Turn, seconds: number): void {
   if (turn.held) return;
-  const left = Math.exp(-1.6 * seconds);
+  const off = turn.yaw - CIRCLE * Math.round(turn.yaw / CIRCLE);
+  turn.speed -= (PULL * off + BRAKE * turn.speed) * seconds;
+  turn.lift -= (PULL * turn.pitch + BRAKE * turn.lift) * seconds;
   turn.yaw += turn.speed * seconds;
   turn.pitch = tip(turn.pitch + turn.lift * seconds);
-  turn.speed *= left;
-  turn.lift *= left;
 }
 
 document.addEventListener('pointerdown', (event) => {
