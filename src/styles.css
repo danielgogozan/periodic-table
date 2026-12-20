@@ -464,29 +464,36 @@ svg text[font-weight='800'],
   outline-offset: 2px;
 }
 
-/* The card is a display case from the shelves, with a plank in the colour of the group. */
+/* One element, in the order people read it: its name, how it looks, why they know it, the facts, and what to do next.
+   Everything starts at one of two edges: the side of the card, or the column next to --key. */
 .card {
   /* Plenty of air, and a little less on a low screen so that it still fits. */
-  --air: clamp(16px, 3.4dvh, 30px);
-  --side: 28px;
+  --air: clamp(16px, 3dvh, 28px);
+  --side: 30px;
+  --key: 84px;
+  --next: 20px;
   /* On a low screen the pictures shrink, not the space around them. */
-  --tall: max(150px, 100dvh - 476px);
-  --behind: color-mix(in srgb, var(--base) 10%, #15111f);
+  --tall: max(150px, 100dvh - 530px);
   position: absolute;
   z-index: 2;
   width: min(580px, calc(100vw - 16px));
   max-height: calc(100dvh - 16px);
   overflow: auto;
-  border-radius: 22px;
-  background: var(--behind);
+  border-radius: 24px;
+  background:
+    radial-gradient(90% 46% at 60% 36%, color-mix(in srgb, var(--base) 20%, transparent), transparent),
+    color-mix(in srgb, var(--base) 6%, #13101d);
   color: #fff;
   font-size: 18px;
   line-height: 1.25;
-  box-shadow: 0 0 0 4px var(--base), 0 0 0 7px #0b0910, 0 24px 60px 6px rgb(0 0 0 / 0.6);
+  box-shadow: 0 0 0 3px var(--base), 0 0 0 6px #0b0910, 0 24px 60px 6px rgb(0 0 0 / 0.6);
 }
 
-.card[hidden] {
-  display: none;
+.card:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--air);
+  padding: var(--side);
 }
 
 .card.over-atom {
@@ -498,109 +505,130 @@ svg text[font-weight='800'],
   font-weight: 800;
 }
 
-/* The element as you can hold it, next to one atom of it. Their words share the row below. */
+.card header,
+.known,
+.card dl div {
+  display: grid;
+  grid-template-columns: var(--key) minmax(0, 1fr);
+  column-gap: var(--next);
+}
+
+.card header {
+  align-items: center;
+  align-content: center;
+  grid-template-rows: auto auto;
+  row-gap: 8px;
+}
+
+/* The same piece as in the puzzle. */
+.card-tile {
+  position: relative;
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  height: 88px;
+  padding-top: 12px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, var(--light), var(--base) 80%);
+  color: #15121f;
+  line-height: 1;
+}
+
+.card-tile span {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.card-tile b {
+  font-size: 42px;
+}
+
+.card h2 {
+  align-self: end;
+  padding-right: 44px;
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.card-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: start;
+  gap: 2px 18px;
+  color: #d7d0e8;
+}
+
+.card-count b {
+  color: #fff;
+}
+
+.particle {
+  white-space: nowrap;
+}
+
+.particle::before {
+  content: "";
+  display: inline-block;
+  width: .62em;
+  height: .62em;
+  margin-right: .42em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff9, transparent 60%), var(--dot);
+}
+
+.isotope {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.isotope sup {
+  font-size: .64em;
+  margin-right: .07em;
+}
+
+/* The element as you can hold it, next to one atom of it. */
 .stages {
   display: grid;
   grid-template-columns: 2fr 3fr;
-  grid-template-rows: auto auto;
-  gap: 8px 20px;
-  padding: var(--air) var(--side);
-  background:
-    radial-gradient(60% 80% at 68% 45%, color-mix(in srgb, var(--base) 34%, transparent), transparent),
-    radial-gradient(circle, #fff9 1px, transparent 1.700px) 17px 21px / 127px 89px,
-    radial-gradient(circle, #ffe98a99 1.200px, transparent 2px) 70px 55px / 211px 137px,
-    #0e0b18;
+  align-items: center;
+  justify-items: center;
 }
 
-.card figure {
+.stages > div {
   display: grid;
-  grid-row: span 2;
-  grid-template-rows: subgrid;
-  align-items: center;
-  margin: 0;
-  text-align: center;
-  text-wrap: balance;
-  line-height: 1.2;
+  width: 100%;
+  min-width: 0;
+  justify-items: center;
 }
 
 /* The picture has room around the cube, so it may stick out. */
 .card-sample .sample {
   width: min(116%, var(--tall));
-  justify-self: center;
 }
 
-.card-sample figcaption {
-  align-self: start;
-  color: #d7d0e8;
-  font-size: 17px;
-}
-
-.card-atom svg {
+.card-atom canvas {
   display: block;
-  width: 100%;
-  max-height: var(--tall);
+  width: min(100%, var(--tall));
   aspect-ratio: 1;
 }
 
-.card-atom figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  align-self: start;
-  justify-content: center;
-  gap: 0 22px;
-}
-
-.card header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  align-items: center;
-  padding: 14px var(--side) 15px;
-  border-top: 8px solid var(--light);
-  background: var(--base);
-  color: #15121f;
-  box-shadow: 0 6px rgb(0 0 0 / 0.5);
-}
-
-.card header b {
-  padding: 3px 9px 4px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--light);
-  font-size: 30px;
-  line-height: 1;
-}
-
-.card h2 {
-  font-size: 36px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.card header p {
-  margin-left: auto;
-  font-size: 20px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
 .known {
-  display: flex;
-  gap: 22px;
   align-items: center;
-  padding: calc(var(--air) + 6px) var(--side) var(--air);
 }
 
 .known svg {
-  flex: none;
-  width: 96px;
+  width: 100%;
   overflow: visible;
 }
 
 .known p {
   color: #d7d0e8;
-  font-size: 25px;
-  line-height: 1.15;
+  font-size: 24px;
+  line-height: 1.2;
   text-wrap: balance;
 }
 
@@ -608,58 +636,63 @@ svg text[font-weight='800'],
   color: #fff;
 }
 
-.card footer {
-  display: flex;
-  gap: 18px 24px;
-  align-items: center;
-  margin: 0 var(--side);
-  padding: calc(var(--air) * 0.75) 0 var(--air);
-  border-top: 2px solid color-mix(in srgb, var(--base) 38%, transparent);
-}
-
 .card dl {
-  display: flex;
-  gap: 32px;
+  display: grid;
+  gap: 9px;
   margin: 0;
 }
 
-.card dl div:first-child {
-  flex: none;
+.card dl div {
+  align-items: baseline;
 }
 
 .card dt {
-  margin-bottom: 3px;
-  color: #b9b0cf;
+  color: #a79fc0;
   font-size: 16px;
+  white-space: nowrap;
 }
 
 .card dd {
   margin: 0;
-  font-size: 20px;
-  line-height: 1.15;
   text-wrap: balance;
 }
 
-.card footer a {
-  margin-left: auto;
-  padding: 7px 16px 8px;
-  border: 2px solid var(--light);
-  border-radius: 99px;
-  color: var(--light);
-  text-decoration: none;
-  white-space: nowrap;
+.card footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 
+.card footer > * {
+  padding: 11px 16px 12px;
+  border: 2px solid var(--light);
+  border-radius: 99px;
+  background: none;
+  color: var(--light);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.card footer button,
 .card footer a:hover {
   background: var(--light);
   color: #15121f;
 }
 
+.card footer button:hover {
+  border-color: #fff;
+  background: #fff;
+}
+
 .card .close {
   position: absolute;
   z-index: 1;
-  top: 14px;
-  right: 14px;
+  top: 16px;
+  right: 16px;
   display: grid;
   place-items: center;
   width: 38px;
@@ -667,7 +700,7 @@ svg text[font-weight='800'],
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #ffffff1f;
+  background: #ffffff1a;
   color: #fff;
   cursor: pointer;
 }
@@ -677,8 +710,8 @@ svg text[font-weight='800'],
 }
 
 .card :focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
+  outline: 2px solid var(--light);
+  outline-offset: 3px;
 }
 
 #class dialog {
@@ -701,19 +734,19 @@ dialog form {
   padding: 18px 20px;
 }
 
-dialog header {
+:where(#class) dialog header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 14px;
 }
 
-dialog h2 {
+:where(#class) dialog h2 {
   font-size: 36px;
   font-weight: 800;
 }
 
-dialog button {
+:where(#class) dialog button {
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -795,7 +828,7 @@ dialog .code input {
   font-size: 19px;
 }
 
-dialog input[type='radio'] {
+:where(#class) dialog input[type='radio'] {
   position: absolute;
   opacity: 0;
 }
@@ -841,11 +874,11 @@ dialog input[type='radio'] {
   background: #504373;
 }
 
-dialog input:checked + span {
+:where(#class) dialog input:checked + span {
   box-shadow: 0 0 0 1px #19152d, 0 0 0 3px #ffd83a;
 }
 
-dialog input:focus-visible + span {
+:where(#class) dialog input:focus-visible + span {
   box-shadow: 0 0 0 2px #19152d, 0 0 0 4px white;
 }
 
@@ -937,41 +970,44 @@ dialog footer p {
     width: auto;
   }
   .card {
-    --air: clamp(14px, 2.7dvh, 24px);
+    --air: clamp(14px, 2.5dvh, 22px);
     --side: 20px;
-    --tall: max(150px, 100dvh - 480px);
+    --key: 70px;
+    --next: 14px;
+    --tall: max(150px, 100dvh - 530px);
+    font-size: 17px;
     font-stretch: 78%;
   }
-  .stages {
-    column-gap: 12px;
+  .card header {
+    row-gap: 14px;
   }
-  .card-sample figcaption {
-    font-size: 15px;
+  .card-tile {
+    grid-row: auto;
+    height: 72px;
+    padding-top: 10px;
+  }
+  .card-tile span {
+    top: 7px;
+    left: 8px;
+    font-size: 13px;
+  }
+  .card-tile b {
+    font-size: 34px;
   }
   .card h2 {
-    font-size: 28px;
+    align-self: center;
+    font-size: 34px;
   }
-  .card header p {
-    font-size: 18px;
-  }
-  .card header {
-    column-gap: 11px;
-  }
-  .known {
-    gap: 16px;
-  }
-  .known svg {
-    width: 84px;
+  .card-count {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    column-gap: 10px;
   }
   .known p {
-    font-size: 22px;
+    font-size: 21px;
   }
-  .card footer {
-    flex-wrap: wrap;
-  }
-  .card footer a {
-    flex: 1;
-    text-align: center;
+  .card dt {
+    font-size: 15px;
   }
 }
 

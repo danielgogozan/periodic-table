@@ -1,12 +1,21 @@
-#weekly-atom:not([hidden]) {
+.atom-viewer, #weekly-atom.completed {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   align-content: center;
-  gap: 12px;
-  margin: 0 auto clamp(12px, 2vw, 26px);
-  padding: clamp(18px, 4vw, 50px) 0 0;
+  gap: 6px;
   color: #fff;
   text-align: center;
+}
+
+#weekly-atom:not([hidden]) {
+  position: relative;
+  margin: 0 auto clamp(14px, 2vw, 28px);
+  padding: clamp(14px, 3svh, 42px) 0 0;
+}
+
+.weekly-atom-heading {
+  max-width: 100%;
 }
 
 .weekly-atom-label {
@@ -16,7 +25,7 @@
   text-transform: uppercase;
 }
 
-#weekly-atom-title {
+#weekly-atom-title, #detail-atom-title {
   margin: 6px 0 8px;
   font-size: clamp(44px, 6.2vw, 86px);
   font-weight: 800;
@@ -25,13 +34,23 @@
 }
 
 .weekly-atom-count {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 1.1em;
   color: #d7ceef;
   font-size: clamp(17px, 1.8vw, 24px);
 }
 
 .weekly-atom-model {
-  width: min(100%, 900px);
-  perspective: 950px;
+  position: relative;
+  width: min(100%, 56svh, 590px);
+}
+
+.weekly-atom-count .isotope {
+  color: #fff;
+  border-right: 1px solid #ffffff42;
+  padding-right: 1em;
 }
 
 .weekly-atom-trigger {
@@ -45,16 +64,315 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+button.weekly-atom-trigger:not([data-turn]) {
+  cursor: pointer;
+}
+
 .weekly-atom-trigger:focus-visible {
   outline: 2px solid var(--atom-accent);
   outline-offset: -2px;
 }
 
-.weekly-atom-trigger svg {
+.weekly-atom-trigger canvas {
   display: block;
   width: 100%;
-  max-height: min(60svh, 550px);
-  overflow: visible;
+  aspect-ratio: 1;
+}
+
+/* Only there for those who look for it. */
+.atom-scale {
+  position: absolute;
+  bottom: 48px;
+  left: 0;
+  color: #958eb0;
+  font-size: 12.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: solid;
+  border-width: 0 1px 1px;
+  pointer-events: none;
+}
+
+.atom-scale > span {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+}
+
+.atom-scale::before {
+  content: '';
+  display: block;
+  height: 4px;
+}
+
+.atom-scale small {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  padding-top: 4px;
+  color: #7f789b;
+  font-size: 11.5px;
+}
+
+.atom-controls {
+  --quiet: #b3abcd;
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 60px 38px minmax(1.4em, auto);
+  justify-items: center;
+  gap: 20px 0;
+  /* The atom fades out before the edge of its picture. */
+  margin-top: -18px;
+  position: relative;
+  color: #e6e1fa;
+  font-size: clamp(16px, 1.4vw, 19px);
+}
+
+/* The stars of the page would look like dots of the line. This blurs them away, but keeps the colours of the sky. */
+.atom-controls::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -10px max(0px, 50% - 31em) 0;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
+/* One line through the atom, from the electrons outside to the nucleus inside.
+   --at is where the camera is on it, from -1 to 1. Each view fills a third. */
+.atom-path {
+  --line: 17px;
+  --shine: color-mix(in oklab,
+    color-mix(in oklab, #cdbcff, var(--electron) calc(max(0, -1 * var(--at, 0)) * 100%)),
+    var(--proton) calc(max(0, var(--at, 0)) * 100%));
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 25em);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y;
+}
+
+.atom-path::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--line) - 1px);
+  left: calc(100% / 6);
+  right: calc(100% / 6);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--electron), #a99bd8 50%, var(--proton));
+  opacity: .5;
+}
+
+.atom-path label {
+  --near: max(0, 1 - max(var(--at, 0) - var(--stop), var(--stop) - var(--at, 0)));
+  position: relative;
+  padding-top: calc(var(--line) + 16px);
+  line-height: 1.4;
+  font-weight: 650;
+  color: color-mix(in oklab, #fff calc(var(--near) * 100%), var(--quiet));
+  cursor: pointer;
+}
+
+/* The place where the light rests for this view. */
+.atom-path label::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--line) - 3px);
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cfc6ea;
+}
+
+.atom-path input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.atom-path i {
+  position: absolute;
+  top: calc(var(--line) - 8px);
+  left: calc(100% / 3);
+  width: calc(100% / 3);
+  height: 16px;
+  translate: calc(var(--at, 0) * 100%) 0;
+  pointer-events: none;
+}
+
+.atom-path i::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 35%, color-mix(in oklab, var(--shine) 45%, #fff));
+  box-shadow: 0 0 10px 1px var(--shine), 0 0 30px 5px color-mix(in srgb, var(--shine) 55%, transparent);
+}
+
+.atom-path.held, .atom-path.held label {
+  cursor: grabbing;
+}
+
+.atom-path:has(:focus-visible) i::before {
+  outline: 4px solid color-mix(in oklab, var(--shine) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.atom-options {
+  grid-area: 2 / 1;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+  font-size: 16px;
+}
+
+/* Everything with this shape can be tapped, and nothing else has it. */
+.atom-options select, .atom-choice {
+  height: 38px;
+  border: 1px solid #cfc4ff4d;
+  border-radius: 999px;
+  background-color: #ffffff12;
+  color: #fff;
+}
+
+.atom-options select {
+  field-sizing: content;
+  min-width: 0;
+  max-width: 13em;
+  padding: 0 38px 0 18px;
+  font: inherit;
+  font-weight: 650;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 15px center;
+  background-size: 13px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.atom-options option {
+  background-color: #19152d;
+  color: #fff;
+}
+
+.atom-choice:not([hidden]) {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+}
+
+.atom-choice label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0 15px;
+  border-radius: 999px;
+  color: #cbc3e2;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.atom-choice label:has(:checked) {
+  background-color: color-mix(in oklab, var(--dot, #bcaef0) 48%, #221c38);
+  color: #fff;
+}
+
+.atom-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.atom-back, .info-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #d5ccff40;
+  border-radius: 999px;
+  background: linear-gradient(165deg, #332c4b, #1d1932 75%);
+  box-shadow: inset 0 1px #ffffff12, 0 4px 14px #05021450;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.atom-options select:focus-visible, .atom-choice label:has(:focus-visible), .atom-back:focus-visible, .info-button:focus-visible {
+  outline: 2px solid #cdbcff;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .atom-path label:hover, .atom-choice label:hover {
+    color: #fff;
+  }
+  .atom-options select:hover, .atom-choice label:not(:has(:checked)):hover {
+    background-color: #ffffff24;
+  }
+  .atom-back:hover, .info-button:hover {
+    border-color: #d5ccff99;
+    filter: brightness(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes atom-control-in {
+    from { opacity: 0; }
+  }
+  .atom-scale:not([hidden]), .atom-options > :not([hidden]), .atom-description:not([hidden]) {
+    animation: atom-control-in 300ms ease-out;
+  }
+  .atom-path i::before {
+    transition: scale 180ms ease;
+  }
+  .atom-choice label, .atom-options select {
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+  .atom-path.held i::before {
+    scale: 1.25;
+  }
+}
+
+.atom-description {
+  grid-area: 3 / 1;
+  font-size: clamp(15px, 1.2vw, 17px);
+  line-height: 1.4;
+  color: #a9a1c3;
+  text-wrap: balance;
+}
+
+@media (max-width: 560px) {
+  /* Room for the info button above the name of the week. */
+  #weekly-atom:not([hidden]) {
+    padding-top: 62px;
+  }
+  .atom-controls {
+    grid-template-rows: 60px 38px minmax(2.6em, auto);
+    row-gap: 16px;
+    margin-top: 0;
+  }
+  .atom-scale {
+    bottom: 22px;
+  }
+  .weekly-atom-count {
+    font-size: clamp(14px, 3.9vw, 17px);
+    column-gap: .7em;
+  }
+  .weekly-atom-count .isotope {
+    padding-right: .7em;
+  }
 }
 
 .weekly-atom-select {
@@ -78,7 +396,7 @@
 
   #weekly-atom:not(.completed) {
     position: sticky;
-    top: 0;
+    top: var(--stick-at, 0px);
   }
 
   .atom-and-puzzle #app {
@@ -108,10 +426,6 @@
     will-change: transform, opacity;
   }
 
-  .weekly-atom-trigger {
-    transition: transform 170ms ease-out;
-  }
-
   .tile.current.atom-landed {
     animation: atom-arrival 540ms ease-out;
   }
@@ -121,12 +435,53 @@
   32% { transform: scale(1.1); filter: brightness(1.45); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .weekly-atom-trigger {
-    transform: none !important;
+html:has(.atom-dialog[open]) {
+  overflow: hidden;
+}
+
+.atom-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 20px 16px;
+  color: white;
+  background:
+    radial-gradient(circle, #fff8 1px, transparent 1.7px) 41px 29px / 137px 199px,
+    radial-gradient(60vw 60vh at 88% 12%, #5b2fb055, transparent),
+    radial-gradient(60vw 70vh at 5% 70%, #0f7f8a44, transparent),
+    #0f0b1c;
+}
+
+.atom-dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
+}
+
+.atom-dialog .weekly-atom-model {
+  width: min(100%, max(230px, 100svh - 330px), 680px);
+}
+
+.atom-back {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 11px 17px;
+  color: #e6e1fa;
+}
+
+@media (max-width: 1000px) {
+  .atom-dialog { padding-top: 68px; }
+  .atom-dialog .weekly-atom-model {
+    width: min(100%, max(230px, 100svh - 370px));
   }
 }
 
 #weekly-atom.completed {
-  padding: clamp(32px, 6vw, 84px) 12px clamp(22px, 4vw, 48px);
+  padding: clamp(66px, 6vw, 84px) 12px clamp(22px, 4vw, 48px);
 }

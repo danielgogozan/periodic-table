@@ -1,6 +1,7 @@
 import { drawAtom } from '../art/atom';
 import { PAINT } from '../art/palette';
 import { element } from '../data/elements';
+import { atomViewer } from './atom-viewer';
 import { elementCard } from './card';
 import { showSamples } from './samples';
 import { settle, turnable, unturned } from './turn';
@@ -12,23 +13,36 @@ export function details(): void {
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-labelledby', 'card-title');
   card.hidden = true;
-  document.querySelector('main')!.append(card);
+  const dialog = document.createElement('dialog');
+  dialog.className = 'atom-dialog';
+  dialog.setAttribute('aria-labelledby', 'detail-atom-title');
+  dialog.innerHTML = `<button type="button" class="atom-back" autofocus>
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 2 9l6 6M2 9h14"/></svg>
+    Back to details
+  </button><div></div>`;
+  document.querySelector('main')!.append(card, dialog);
+  const viewer = atomViewer(dialog.querySelector('div')!, updateMotion);
   let opener: HTMLElement | SVGElement | null = null;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let draw: ((passed: number) => void) | undefined;
   let frame: number | undefined;
   let previous: number | undefined;
+  let byHand = false;
 
   function spin(now: number): void {
-    draw?.(Math.min(0.1, (now - (previous ?? now)) / 1000));
+    const seconds = Math.min(0.1, (now - (previous ?? now)) / 1000);
+    if (dialog.open) viewer.step(seconds);
+    else draw?.(seconds);
     previous = now;
-    frame = requestAnimationFrame(spin);
+    if (dialog.open && viewer.still) updateMotion();
+    else frame = requestAnimationFrame(spin);
   }
 
   function updateMotion(): void {
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = previous = undefined;
-    if (draw && !card.hidden && !reduce.matches && !document.hidden) frame = requestAnimationFrame(spin);
+    const animate = dialog.open ? !viewer.still : draw && !card.hidden;
+    if (animate && !reduce.matches && !document.hidden) frame = requestAnimationFrame(spin);
   }
 
   function close(): void {
@@ -48,8 +62,8 @@ export function details(): void {
     card.innerHTML = elementCard(n);
     card.hidden = false;
     showSamples(card);
-    const atom = card.querySelector<SVGSVGElement>('.card-atom svg')!;
-    const paint = drawAtom(atom, element(n));
+    const atom = card.querySelector<HTMLCanvasElement>('.card-atom canvas')!;
+    const { draw: paint } = drawAtom(atom, element(n), true);
     const turn = unturned();
     let time = 0;
     draw = (passed) => {
@@ -58,13 +72,11 @@ export function details(): void {
       paint(time, turn);
     };
     // Without motion, the atom is only drawn when someone turns it, and goes back at once.
-    turnable(atom.closest<HTMLElement>('[data-turn]')!, atom, turn, () => {
+    turnable(atom, atom, turn, () => {
       if (frame !== undefined) return;
       if (!turn.held) Object.assign(turn, unturned());
       draw?.(0);
     });
-    // Crop to the widest orbit, so the atom fills its stage.
-    atom.setAttribute('viewBox', '-196 -196 392 392');
     draw(0);
     updateMotion();
     card.scrollTop = 0;
@@ -80,20 +92,42 @@ export function details(): void {
     card.style.top = `${top + (overAtom ? 0 : scrollY)}px`;
   }
 
+  dialog.querySelector('button')!.addEventListener('click', (event) => {
+    byHand = event.detail > 0;
+    dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    // Only someone who uses the keyboard needs to see where they are.
+    const back: FocusOptions & { focusVisible?: boolean } = { preventScroll: true };
+    if (byHand) back.focusVisible = false;
+    byHand = false;
+    card.querySelector<HTMLElement>('[data-explore]')?.focus(back);
+    updateMotion();
+  });
   window.addEventListener('scroll', () => {
-    if (!card.hidden && card.classList.contains('over-atom')) close();
+    if (!dialog.open && !card.hidden && card.classList.contains('over-atom')) close();
   }, { passive: true });
   reduce.addEventListener('change', updateMotion);
   document.addEventListener('visibilitychange', updateMotion);
 
   document.addEventListener('click', (event) => {
     const target = event.target as Element;
+    if (dialog.open || dialog.contains(target)) return;
+    const explore = target.closest<HTMLElement>('[data-explore]');
+    if (explore) {
+      viewer.show(Number(explore.dataset.explore));
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      updateMotion();
+      return;
+    }
     const about = target.closest<HTMLElement | SVGElement>('[data-n]');
     if (about) open(about);
     else if (!card.contains(target) || target.closest('[data-close]')) close();
   });
 
   document.addEventListener('keydown', (event) => {
+    if (dialog.open) return;
     if (event.key === 'Escape' && !card.hidden) {
       close();
       opener?.focus({ preventScroll: true });

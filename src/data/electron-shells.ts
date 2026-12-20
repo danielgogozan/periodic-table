@@ -1,6 +1,7 @@
 // Ground-state electron counts by principal shell, in atomic-number order.
-// Derived from the configurations in NIST SP 966 (June 2024).
-// https://www.nist.gov/pml/periodic-table-elements
+// Up to hassium from the NIST Atomic Spectra Database, https://physics.nist.gov/PhysRefData/ASD/ionEnergy.html
+// The heavier ones are predictions, https://arxiv.org/abs/2301.02553 (table 2). Relativity keeps
+// both 7s electrons in Ds and Rg, unlike in platinum and gold above them.
 export const ELECTRON_SHELLS: readonly (readonly number[])[] = [
   // 1–2
   [1], [2],
@@ -29,7 +30,28 @@ export const ELECTRON_SHELLS: readonly (readonly number[])[] = [
   [2, 8, 18, 32, 18, 8, 1], [2, 8, 18, 32, 18, 8, 2], [2, 8, 18, 32, 18, 9, 2], [2, 8, 18, 32, 18, 10, 2], [2, 8, 18, 32, 20, 9, 2], [2, 8, 18, 32, 21, 9, 2],
   [2, 8, 18, 32, 22, 9, 2], [2, 8, 18, 32, 24, 8, 2], [2, 8, 18, 32, 25, 8, 2], [2, 8, 18, 32, 25, 9, 2], [2, 8, 18, 32, 27, 8, 2], [2, 8, 18, 32, 28, 8, 2],
   [2, 8, 18, 32, 29, 8, 2], [2, 8, 18, 32, 30, 8, 2], [2, 8, 18, 32, 31, 8, 2], [2, 8, 18, 32, 32, 8, 2], [2, 8, 18, 32, 32, 8, 3], [2, 8, 18, 32, 32, 10, 2],
-  [2, 8, 18, 32, 32, 11, 2], [2, 8, 18, 32, 32, 12, 2], [2, 8, 18, 32, 32, 13, 2], [2, 8, 18, 32, 32, 14, 2], [2, 8, 18, 32, 32, 15, 2], [2, 8, 18, 32, 32, 17, 1],
-  [2, 8, 18, 32, 32, 18, 1], [2, 8, 18, 32, 32, 18, 2], [2, 8, 18, 32, 32, 18, 3], [2, 8, 18, 32, 32, 18, 4], [2, 8, 18, 32, 32, 18, 5], [2, 8, 18, 32, 32, 18, 6],
+  [2, 8, 18, 32, 32, 11, 2], [2, 8, 18, 32, 32, 12, 2], [2, 8, 18, 32, 32, 13, 2], [2, 8, 18, 32, 32, 14, 2], [2, 8, 18, 32, 32, 15, 2], [2, 8, 18, 32, 32, 16, 2],
+  [2, 8, 18, 32, 32, 17, 2], [2, 8, 18, 32, 32, 18, 2], [2, 8, 18, 32, 32, 18, 3], [2, 8, 18, 32, 32, 18, 4], [2, 8, 18, 32, 32, 18, 5], [2, 8, 18, 32, 32, 18, 6],
   [2, 8, 18, 32, 32, 18, 7], [2, 8, 18, 32, 32, 18, 8],
 ];
+
+export interface Subshell {
+  n: number;
+  l: number;
+  label: string;
+  electrons: number;
+}
+
+/** Within each principal shell of these neutral atoms, s fills before p, then d, then f.
+ * Inter-shell exceptions such as Cr, Pd and Lr are already in the populations above. */
+export function configuration(z: number): Subshell[] {
+  return ELECTRON_SHELLS[z - 1]!.flatMap((count, i) => {
+    const parts: Subshell[] = [];
+    for (let l = 0; count > 0; l++) {
+      const electrons = Math.min(count, 4 * l + 2);
+      parts.push({ n: i + 1, l, label: String(i + 1) + 'spdf'[l], electrons });
+      count -= electrons;
+    }
+    return parts;
+  });
+}

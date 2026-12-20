@@ -6,7 +6,7 @@ import { jigsawCuts } from '../lib/jigsaw';
 import { ELEMENTS } from './elements';
 import { GROUPS, membersOf } from './groups';
 import { QUESTIONS } from './questions';
-import { captionOf, sampleOf } from './samples';
+import { insideOf, sampleOf } from './samples';
 import { problemWith } from './team';
 
 it('puts every element in exactly one group', () => {
@@ -53,9 +53,9 @@ it('knows what a sample of every element looks like', () => {
     for (const part of [...base, ...glow, rough]) expect(part).toBeLessThanOrEqual(1);
   }
   expect(sampleOf(79)).toMatchObject({ metal: true });
-  expect(captionOf(27)).toBeNull();
-  expect(captionOf(10)).toContain('cannot see this gas');
-  expect(captionOf(118)).toContain('empty');
+  expect(insideOf(27)).toBeNull();
+  expect(insideOf(10)).toContain('gas you cannot see');
+  expect(insideOf(118)).toContain('Nothing');
 });
 
 it('cuts the same puzzle every time, one line per shared side', () => {

@@ -2,7 +2,7 @@ import { dim, mix, NIGHT, PAINT } from '../art/palette';
 import { sampleHtml } from '../art/specimen';
 import { THING_ART } from '../art/thing-art';
 import { leadOf, THINGS } from '../art/things';
-import { element, ELEMENTS, type Element, wholeMass } from '../data/elements';
+import { element, ELEMENTS, type Element } from '../data/elements';
 import { jigsawCuts } from '../lib/jigsaw';
 import { seeded } from '../lib/random';
 import type { Status } from '../lib/schedule';
@@ -54,7 +54,7 @@ function tile(e: Element, status: Status): string {
     `<g class="tile-face"${now ? ' filter="url(#glow)"' : ''}>` +
     `<rect width="66" height="74" fill="${paint.face}" stroke="#0b0910" stroke-width="2"/>` +
     `<g fill="${paint.symbol}"><text x="4" y="13" font-size="12">${e.number}</text><text x="33" y="43" font-size="35" font-weight="800" text-anchor="middle">${e.symbol}</text></g>` +
-    `<g fill="${paint.words}" text-anchor="middle"><text x="33" y="56" font-size="${e.name.length > 11 ? 9.6 : 11.5}">${e.name.toUpperCase()}</text><text x="33" y="69" font-size="11.5">${wholeMass(e)}</text></g></g>`;
+    `<g fill="${paint.words}" text-anchor="middle"><text x="33" y="56" font-size="${e.name.length > 11 ? 9.6 : 11.5}">${e.name.toUpperCase()}</text><text x="33" y="69" font-size="11.5">${e.mass}</text></g></g>`;
   if (!now) return `<g class="tile" ${about} transform="translate(${x} ${y}) scale(${SCALE})">${face}</g>`;
   const extra = (CURRENT - 1) / 2;
   return `<svg class="tile current" ${about} viewBox="0 0 66 74" ${over(x - CELL * extra, y - ROW * extra, CELL * CURRENT, ROW * CURRENT)}>${face}</svg>`;

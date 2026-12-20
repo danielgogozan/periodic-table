@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import README from '../../README.md?raw';
+import { configuration } from '../data/electron-shells';
+import { FULL_STORY, SOURCES } from '../data/sources';
 import { LOOK_GROUPS, LOOKS, PICKER_LOOKS } from '../data/team';
 import { statusOn } from '../lib/schedule';
 import { elementCard } from './card';
+import { infoContent } from './info';
+import { cloudOptions } from './particles';
 import { poster } from './poster';
 import { room, rowsFor, seat } from './room';
 import { shelves } from './shelves';
@@ -31,7 +36,29 @@ describe('the page', () => {
   });
 });
 
+describe('electron cloud options', () => {
+  it('lists every occupied subshell with its electron count, outermost first', () => {
+    const tin = cloudOptions(configuration(50));
+    expect(count(tin, '<option')).toBe(configuration(50).length + 1);
+    expect(tin).toMatch(/^<option value="">All electrons<\/option><option value="5p">5p subshell · 2 e⁻/);
+    expect(tin).toContain('value="4d">4d subshell · 10 e⁻');
+    expect(tin).toContain('value="1s">1s subshell · 2 e⁻');
+    expect(cloudOptions(configuration(92))).toContain('value="5f">5f subshell · 3 e⁻');
+  });
+});
+
 describe('the card', () => {
+  it('opens the full atom for the element on each card', () => {
+    for (let n = 1; n <= 118; n++) {
+      expect(elementCard(n)).toContain(`data-explore="${n}" aria-haspopup="dialog"`);
+    }
+  });
+  it('distinguishes the isotope from the standard atomic weight on the puzzle', () => {
+    expect(poster(on('2027-10-06'))).toContain('>118.71</text>');
+    expect(elementCard(50)).toContain('aria-label="Tin-120"');
+    expect(elementCard(50)).not.toMatch(/enlarged|class="isotope"/i);
+    expect(elementCard(50)).toContain('<b>70</b> neutrons');
+  });
   it('stays short: what you know it from, its state and who found it', () => {
     const card = elementCard(3);
     for (const words of ['Lithium', 'Number 3', 'You know it from <b>your phone battery</b>.', 'solid', '1817', 'Read more']) expect(card).toContain(words);
@@ -90,5 +117,20 @@ describe('the classroom', () => {
       expect(count(html, 'class="seat free"')).toBe(1);
       for (const { name } of people) expect(count(html, `aria-label="${name}"`)).toBe(1);
     }
+  });
+});
+
+describe('where the atoms come from', () => {
+  it('lists the same sources on the page and in the README', () => {
+    const links = Object.values(SOURCES).flatMap((part) => Object.values(part).flat()).map(({ url }) => url);
+    expect(new Set(links).size).toBe(links.length);
+    for (const url of links) {
+      expect(infoContent()).toContain(`href="${url}"`);
+      expect(README).toContain(`(${url})`);
+    }
+  });
+  it('links to a heading that exists', () => {
+    const headings = [...README.matchAll(/^#+ (.+)$/gm)].map(([, text]) => text!.toLowerCase().replace(/ /g, '-'));
+    expect(headings).toContain(FULL_STORY.split('#')[1]);
   });
 });

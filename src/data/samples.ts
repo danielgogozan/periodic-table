@@ -56,11 +56,11 @@ export function sampleOf(n: number): Sample {
   };
 }
 
-/** Explains a glow or an empty cube. Most samples need no words. */
-export function captionOf(n: number): string | null {
+/** What is in the cube, when that is not clear from looking at it. */
+export function insideOf(n: number): string | null {
   const { form, glow } = sampleOf(n);
-  if (form === 'none') return 'Nobody has ever seen a piece of it, so the cube is empty.';
-  if (form === 'gas') return 'You cannot see this gas. A current makes it glow.';
-  if (glow !== BLACK) return 'It is radioactive enough to glow.';
+  if (form === 'none') return 'Nothing. Nobody has ever seen a piece of it.';
+  if (form === 'gas') return 'A gas you cannot see. A current makes it glow.';
+  if (glow !== BLACK) return 'A piece so radioactive that it glows.';
   return null;
 }

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { ELEMENTS } from './elements';
+import { massNumber } from './nuclei';
 
 const bySymbol = (s: string) => ELEMENTS.find((e) => e.symbol === s)!;
 
@@ -28,4 +29,8 @@ it('has the right number in each family', () => {
     alkali: 6, alkaline: 6, transition: 38, metal: 11, metalloid: 7,
     nonmetal: 7, halogen: 6, noble: 7, lanthanide: 15, actinide: 15,
   });
+});
+
+it('draws the same isotope that the puzzle shows in brackets', () => {
+  for (const e of ELEMENTS.filter(({ mass }) => mass.startsWith('['))) expect(e.mass).toBe(`[${massNumber(e)}]`);
 });

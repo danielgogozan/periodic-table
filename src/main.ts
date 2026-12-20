@@ -8,6 +8,7 @@ import { localIso, planWeeks, statusOn, toDay, toIso } from './lib/schedule';
 import { atomOfTheWeek } from './ui/weekly-atom';
 import { classSection } from './ui/class';
 import { details } from './ui/details';
+import { info } from './ui/info';
 import { FOCUS, poster } from './ui/poster';
 import { showSamples } from './ui/samples';
 import { shelves } from './ui/shelves';
@@ -62,6 +63,7 @@ else {
   void loadClass().then(showClass);
 }
 details();
+info();
 
 // On a phone the table is wider than the screen, so open it on this week's text.
 board.scrollLeft = FOCUS * board.querySelector('svg')!.getBoundingClientRect().width - board.clientWidth / 2;

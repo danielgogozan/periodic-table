@@ -129,18 +129,18 @@ Es|Einsteinium|[252]|1952, in hydrogen bomb debris
 Fm|Fermium|[257]|1952, in hydrogen bomb debris
 Md|Mendelevium|[258]|1955, Berkeley, California
 No|Nobelium|[259]|1966, Dubna, Russia
-Lr|Lawrencium|[262]|1961, Berkeley, California
+Lr|Lawrencium|[266]|1961, Berkeley, California
 Rf|Rutherfordium|[267]|1960s, Dubna and Berkeley
 Db|Dubnium|[268]|1970, Dubna and Berkeley
 Sg|Seaborgium|[269]|1974, Berkeley, California
 Bh|Bohrium|[270]|1981, Darmstadt, Germany
-Hs|Hassium|[270]|1984, Darmstadt, Germany
+Hs|Hassium|[271]|1984, Darmstadt, Germany
 Mt|Meitnerium|[278]|1982, Darmstadt, Germany
-Ds|Darmstadtium|[281]|1994, Darmstadt, Germany
+Ds|Darmstadtium|[282]|1994, Darmstadt, Germany
 Rg|Roentgenium|[282]|1994, Darmstadt, Germany
-Cn|Copernicium|[285]|1996, Darmstadt, Germany
+Cn|Copernicium|[286]|1996, Darmstadt, Germany
 Nh|Nihonium|[286]|2004, RIKEN, Japan
-Fl|Flerovium|[289]|1999, Dubna, Russia
+Fl|Flerovium|[291]|1999, Dubna, Russia
 Mc|Moscovium|[290]|2003, Dubna, Russia
 Lv|Livermorium|[293]|2000, Dubna, Russia
 Ts|Tennessine|[294]|2010, Dubna, Russia
@@ -216,6 +216,3 @@ export function element(number: number): Element {
   if (!found) throw new Error(`There is no element ${number}`);
   return found;
 }
-
-/** The mass as a whole number: protons plus neutrons in a typical atom. */
-export const wholeMass = (e: Element): number => Math.round(Number(e.mass.replace(/[[\]]/g, '')));
